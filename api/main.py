@@ -162,7 +162,8 @@ async def solve_photo(
     solved = [g for g in grids if g["status"] == "solved"]
     # une grille déjà complète (solution imprimée) n'est ni un succès ni un échec : elle est signalée à part
     body = {
-        "status": "solved" if solved else ("unsolvable" if any(g["status"] == "unsolvable" for g in grids) else "no_grid"),
+        "status": "solved" if solved else next((s for s in ("ambiguous", "unsolvable", "complete")
+                                                 if any(g["status"] == s for g in grids)), "no_grid"),
         "n_grids": results[0].n_grids,
         "n_solved": len(solved),
         "image_size": [w, h],

@@ -290,3 +290,43 @@ Trois détails ont compté :
 
 Leçon : une amélioration qui règle un cas difficile doit être mesurée sur tout le jeu de
 test. L'essai 2 réglait la photo, mais il aurait fait perdre 3 sudokus du test.
+
+## Benchmark final : trois défauts trouvés par les nouveaux jeux de test (18 décembre)
+
+Le benchmark complet (4 approches, 468 images) a mis au jour trois défauts que le seul jeu de test
+ne montrait pas.
+
+**1. Photos sous-exposées : 0 % de sudokus résolus.** La correction de polarité ajoutée pour les
+captures d'écran sombres inversait une grille dès que la médiane du fond tombait sous 100. Une page
+claire photographiée dans la pénombre (fond vers 70-90) était donc inversée à tort, et deux photos
+de test un peu sombres aussi (w_image203, w_image206 : le classifieur cells_v2 passait de 97,6 % à
+92,7 %). Correction : on n'inverse que si le fond (médiane) est plus proche des pixels les plus
+sombres (2ᵉ percentile) que des plus clairs (98ᵉ). La règle ne dépend plus de l'exposition.
+Sur les 41 photos sous-exposées : 0 → 26 sudokus résolus. Test unitaire ajouté
+(`test_underexposed_light_page_is_not_inverted`).
+
+**2. Captures d'écran sombres : 3/15 même avec la bonne polarité.** Les traits d'une application
+en thème sombre sont très fins et peu contrastés : le suivi des 20 traits part de travers et tord
+la grille. Or une capture d'écran est parfaitement plane. Correction : si la grille redressée par
+suivi des traits est insoluble, 2ᵉ essai avec une seule homographie sur les mêmes 4 coins
+(`warp_fallback`). Le coût n'est payé que sur les échecs. Écrans sombres : 3 → 14/15. Effet de bord
+favorable : w_image46 (test) est de nouveau résolue.
+
+**3. Deux solutions fausses (manuscrit, écran sombre).** Dans les deux cas, un chiffre mal lu avec
+une confiance basse (un 1 lu « 2 » à 48 %, un 2 lu « 3 » à 71 %) donne quand même une grille
+valide à solution unique : les règles du sudoku ne peuvent pas le voir. Correction : pour chaque
+chiffre lu sous 90 % de confiance, on essaie sa 2ᵉ lecture si elle dépasse 5 % ; si elle donne
+elle aussi une grille à solution unique, deux solutions sont crédibles et le statut devient
+`ambiguous` (`check_ambiguity`). L'application montre la solution avec un avertissement et la case
+à vérifier ; l'API renvoie le statut et la liste des cases. Résultat sur ces jeux : 0 solution
+fausse. Prix payé : une photo de test (w_image1073, un 2 lu à 87 %) résolue correctement est
+désormais signalée « à vérifier ». Le benchmark compte ce statut à part : ni résolu, ni faux.
+
+Deux variantes de contrôle ajoutées au benchmark (`cascade_no_fallback`, `cascade_no_ambiguity`)
+pour chiffrer séparément l'effet de chaque correction.
+
+Autre constat, sur le classifieur cells_v3 (avec manuscrit) : sur w_image46, il lit un « 1 »
+imprimé un peu flou comme un 4 avec 95 % de confiance (le vrai chiffre à 0,4 %), là où cells_v2
+hésitait (4 à 62 %, 1 à 26 %) et se laissait réparer. Apprendre le manuscrit a rendu le modèle plus
+sûr de lui sur certains chiffres imprimés. La photo est résolue quand même grâce au repli par
+homographie, mais c'est un cas d'échec à montrer.

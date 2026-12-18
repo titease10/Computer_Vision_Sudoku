@@ -50,6 +50,10 @@ APPROACHES = {
                                   label="Cascade, 4 orientations toujours lues"),
     "cascade_cells_v2": dict(localization="cascade", reader="yolo11n-cls", digit_weights="runs/cells/cells_v2/weights/best.pt",
                              label="Cascade, classifieur cells_v2 (sans manuscrit)"),
+    "cascade_no_fallback": dict(localization="cascade", reader="yolo11n-cls", warp_fallback=False,
+                                label="Cascade, sans repli par homographie"),
+    "cascade_no_ambiguity": dict(localization="cascade", reader="yolo11n-cls", check_ambiguity=False,
+                                 label="Cascade, sans contrôle d'ambiguïté"),
 }
 MAIN = ["opencv_classic", "opencv_yolocls", "yolo_only", "cascade"]
 DATASET_LABELS = {
@@ -89,7 +93,8 @@ def build(name: str, cfg) -> tuple[SudokuPipeline, dict]:
         files.append(grid_w)
     pipe = SudokuPipeline(grid_w if a["localization"] != "opencv" else None, digit_w if classifier is None else None,
                           localization=a["localization"], classifier=classifier, try_rotations=True, repair=True,
-                          rotation_early_exit=a.get("early_exit", True))
+                          rotation_early_exit=a.get("early_exit", True), warp_fallback=a.get("warp_fallback", True),
+                          check_ambiguity=a.get("check_ambiguity", True))
     size = {"model_size_mb": sum(f.stat().st_size for f in files) / 1e6,
             "n_params": sum(params_count(f) for f in files if f.suffix == ".pt") if files else 0,
             "n_neural_nets": sum(f.suffix == ".pt" for f in files)}
@@ -131,15 +136,16 @@ def markdown(results: dict, meta: dict) -> str:
          f"Dataset {meta['dataset_digest']}. Ne pas éditer à la main.*\n"]
     t = {n: results[n]["datasets"].get("test", {}) for n in names}
     L += ["## Sur les 41 photos réelles de test\n",
-          "| Approche | Réseaux | Taille des modèles | Paramètres | Coins à < 3 % | Cases justes | Sudokus résolus | Solutions fausses | Latence p50 | Latence p95 |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
+          "| Approche | Réseaux | Taille des modèles | Paramètres | Coins à < 3 % | Cases justes | Sudokus résolus | Signalés ambigus | Solutions fausses | Latence p50 | Latence p95 |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for n in names:
         s, m = results[n]["size"], t[n]
         size_mb = f"{s['model_size_mb']:.1f} Mo".replace(".", ",")
         n_params = f"{s['n_params'] / 1e6:.2f} M".replace(".", ",")
         L.append(f"| {APPROACHES[n]['label']} | {s['n_neural_nets']} | {size_mb} | {n_params} | "
                  f"{pct(m.get('corner_ok_rate'))} | {pct(m.get('cell_accuracy'))} | "
-                 f"{pct(m.get('solved_rate'))} | {pct(m.get('wrong_solution_rate'))} | {ms(m.get('latency_ms_p50'))} | "
+                 f"{pct(m.get('solved_rate'))} | {pct(m.get('ambiguous_rate'))} | {pct(m.get('wrong_solution_rate'))} | "
+                 f"{ms(m.get('latency_ms_p50'))} | "
                  f"{ms(m.get('latency_ms_p95'))} |")
     L += ["", "Le modèle k-NN n'a pas de paramètres appris : sa « taille » est celle des exemples mémorisés.", "",
           "## Temps moyen par étape (photos réelles de test, CPU)\n",
@@ -151,6 +157,7 @@ def markdown(results: dict, meta: dict) -> str:
                  f"{ms(m.get('step_ms_classify'))} | {ms(m.get('step_ms_solve'))} | {ms(m.get('latency_ms_mean'))} |")
     datasets = [d for d in DATASET_LABELS if any(d in results[n]["datasets"] for n in names)]
     for metric, title in (("solved_rate", "Sudokus résolus"), ("cell_accuracy", "Cases lues correctement"),
+                          ("ambiguous_rate", "Signalés ambigus (solution montrée, à vérifier)"),
                           ("wrong_solution_rate", "Solutions fausses")):
         L += ["", f"## Robustesse par type de photo : {title.lower()}\n",
               "| Jeu | Images | " + " | ".join(APPROACHES[n]["label"] for n in names) + " |",
@@ -163,17 +170,19 @@ def markdown(results: dict, meta: dict) -> str:
         variants = ["cascade"] + controls
         L += ["", "## Variantes de la cascade retenue\n",
               "Mêmes images ; seule change la ligne indiquée. Latences sur les 41 photos réelles de test.\n",
-              "| Variante | Résolus (test) | Lecture des cases (moyenne) | Latence moyenne | p50 | p95 | Manuscrit | Stylo | Écran sombre | Solutions fausses (toutes images) |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              "| Variante | Résolus (test) | Lecture des cases (moyenne) | Latence moyenne | p50 | p95 | Manuscrit | Stylo | Écran sombre | Ambigus (toutes images) | Solutions fausses (toutes images) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
         for n in variants:
             d = results[n]["datasets"]
             t = d.get("test", {})
             allw = [m["wrong_solution_rate"] * m["n_grids"] for k, m in d.items() if ":" not in k]
             ngr = sum(m["n_grids"] for k, m in d.items() if ":" not in k)
+            alla = [m.get("ambiguous_rate", 0) * m["n_grids"] for k, m in d.items() if ":" not in k]
             L.append(f"| {APPROACHES[n]['label']} | {pct(t.get('solved_rate'))} | {ms(t.get('step_ms_classify'))} | "
                      f"{ms(t.get('latency_ms_mean'))} | {ms(t.get('latency_ms_p50'))} | {ms(t.get('latency_ms_p95'))} | "
                      f"{pct(d.get('handwritten', {}).get('solved_rate'))} | {pct(d.get('partly_solved', {}).get('solved_rate'))} | "
-                     f"{pct(d.get('screenshot_dark', {}).get('solved_rate'))} | {pct(sum(allw) / ngr if ngr else None)} |")
+                     f"{pct(d.get('screenshot_dark', {}).get('solved_rate'))} | {pct(sum(alla) / ngr if ngr else None)} | "
+                     f"{pct(sum(allw) / ngr if ngr else None)} |")
     return "\n".join(L) + "\n"
 
 

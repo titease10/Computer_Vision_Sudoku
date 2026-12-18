@@ -498,7 +498,7 @@ def step_reading(res, doubtful, fixed, anim, pause, banner) -> None:
     grid = res.grid if res.grid is not None else res.raw_grid
     board_slot.html(charts.board_html(grid, None, doubtful, fixed) + legend_html(False, bool(doubtful), bool(fixed)))
     show_repair_banner(res.repaired, banner)
-    if res.status != "solved":
+    if res.status not in ("solved", "ambiguous"):
         right.error("This reading does not give a solvable grid. Switch to “Full solution” "
                     "to fix the misread cell by hand.")
 
@@ -545,7 +545,7 @@ def show_steps(image: np.ndarray, res, doubtful: set, fixed: set, controls=st.si
     `controls` : où mettre le réglage de vitesse (la barre latérale n'existe pas dans une modale).
     """
     speed = controls.select_slider("Animation speed", [0.5, 1, 2, 4], value=1, format_func=lambda s: f"×{s}")
-    n_steps = len(STEPS) if res.status == "solved" else 3
+    n_steps = len(STEPS) if res.status in ("solved", "ambiguous") else 3
     step = stepper(min(st.session_state.step, n_steps - 1), n_steps)
     st.session_state.step = step
     anim = step not in st.session_state.played
@@ -614,6 +614,10 @@ def show_photo(pipe, data: bytes, source: str, try_rotations: bool, repair: bool
 
     if res.status == "complete":
         st.info("This grid is already full (probably a printed solution): there is nothing to solve.")
+    if res.status == "ambiguous":
+        cells = ", ".join(f"row {r + 1} col {c + 1} (read {a}, maybe {b})" for r, c, a, b in res.ambiguous)
+        st.warning(f"Check before trusting this solution: another reading of {cells} also gives a valid "
+                   "sudoku with a different solution. Fix the cell below if needed.")
 
     base = res.grid if res.grid is not None else res.raw_grid
     doubtful = {(r, c) for r in range(9) for c in range(9) if res.confidence[r, c] < LOW_CONF}

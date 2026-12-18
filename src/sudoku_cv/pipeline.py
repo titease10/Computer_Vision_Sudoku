@@ -24,11 +24,14 @@ LOCALIZATIONS = ("cascade", "opencv", "bbox")
 def normalize_polarity(flat: np.ndarray) -> np.ndarray:
     """Grille sur fond sombre (capture d'écran en thème sombre, ardoise) -> inversée en fond clair.
 
-    Le classifieur n'a vu que de l'encre foncée sur fond clair. On juge le fond par la médiane du canal le
-    plus sombre : les cases sont en majorité vides, donc la médiane est la couleur du fond.
+    Le classifieur n'a vu que de l'encre foncée sur fond clair. Les cases sont en majorité vides, donc la
+    médiane du canal le plus sombre est la couleur du fond. On n'inverse que si ce fond est plus proche des
+    pixels les plus sombres que des plus clairs (encre plus claire que le fond). Un seuil absolu sur la
+    médiane inversait à tort les photos simplement sous-exposées (fond clair mais à 70-90 niveaux).
     """
     dark = flat if flat.ndim == 2 else flat.min(axis=2)
-    return 255 - flat if np.median(dark) < 100 else flat
+    lo, med, hi = np.percentile(dark, [2, 50, 98])
+    return 255 - flat if (med - lo) < (hi - med) else flat
 
 
 @dataclass
@@ -36,6 +39,16 @@ class GridCells:
     cells: list[np.ndarray]  # 81 cases prétraitées (64x64 BGR), ligne par ligne
     flat: np.ndarray  # grille redressée 450x450
     points: np.ndarray  # 10x10x2 intersections de la grille dans la photo d'origine
+    corners: Optional[np.ndarray] = None  # 4 coins trouvés (None pour le cadre YOLO seul)
+
+
+def _homography_cells(image: np.ndarray, corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Redressement par une seule homographie : grille plate + 10x10 intersections dans la photo."""
+    flat, _, m_inv = warp_grid(image, corners)
+    step = (WARP_SIZE - 1) / 9
+    regular = np.array([[(j * step, i * step) for j in range(10)] for i in range(10)], np.float32)
+    points = cv2.perspectiveTransform(regular.reshape(-1, 1, 2), m_inv).reshape(10, 10, 2)
+    return flat, points
 
 
 def read_cells(image: np.ndarray, bbox: Optional[Sequence[float]] = None,
@@ -49,24 +62,27 @@ def read_cells(image: np.ndarray, bbox: Optional[Sequence[float]] = None,
         if bbox is None:
             return None
         x1, y1, x2, y2 = (float(v) for v in bbox)
-        corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], dtype=np.float32)
-        flat, _, m_inv = warp_grid(image, corners)
-        step = (WARP_SIZE - 1) / 9
-        regular = np.array([[(j * step, i * step) for j in range(10)] for i in range(10)], np.float32)
-        points = cv2.perspectiveTransform(regular.reshape(-1, 1, 2), m_inv).reshape(10, 10, 2)
+        flat, points = _homography_cells(image, np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], np.float32))
+        corners = None
     else:
         corners = find_grid_corners(image, bbox=bbox)
         if corners is None:
             return None
         flat, points = dewarp_grid(image, corners)
-    flat = normalize_polarity(flat)  # les deux branches
+    return _make_cells(flat, points, corners)
+
+
+def _make_cells(flat: np.ndarray, points: np.ndarray, corners: Optional[np.ndarray]) -> GridCells:
+    flat = normalize_polarity(flat)  # toutes les branches
     cells = [preprocess_cell(c) for c in split_cells(flat)]
-    return GridCells(cells=cells, flat=flat, points=points)
+    return GridCells(cells=cells, flat=flat, points=points, corners=corners)
 
 
 @dataclass
 class PipelineResult:
-    status: str  # "solved", "no_grid", "unsolvable", "complete" (grille déjà remplie : rien à résoudre)
+    # "solved", "ambiguous" (une autre lecture plausible donne une autre solution : à vérifier),
+    # "unsolvable", "complete" (grille déjà remplie : rien à résoudre), "no_grid"
+    status: str
     bbox: Optional[np.ndarray] = None  # bbox YOLO [x1, y1, x2, y2] (None : OpenCV seul)
     bbox_conf: float = 0.0
     rotation: int = 0  # nombre de quarts de tour (sens trigo) appliqués à la grille redressée
@@ -81,7 +97,39 @@ class PipelineResult:
     n_grids: int = 0  # nombre de grilles détectées par YOLO sur la photo
     index: int = 0  # rang de la grille parmi les détections (0 = la plus sûre)
     orientations_tried: int = 0  # 1 si la lecture à 0° a suffi (sortie anticipée), 4 sinon
+    warp: str = ""  # "dewarp" (suivi des traits), "homography" (repli sur les 4 coins) ou "bbox"
     probs: Optional[np.ndarray] = None  # (81, 10) probabilités du classifieur dans l'orientation retenue
+    ambiguous: list[tuple[int, int, int, int]] = field(default_factory=list)  # (ligne, col, lu, autre lecture)
+
+
+AMBIGUOUS_CONF = 0.9  # un chiffre lu sous cette confiance est mis à l'épreuve
+AMBIGUOUS_MIN_ALT = 0.05  # autre lecture assez probable pour être prise au sérieux
+
+
+def ambiguous_cells(grid: list[list[int]], probs: np.ndarray, conf: float = AMBIGUOUS_CONF,
+                    min_alt: float = AMBIGUOUS_MIN_ALT) -> list[tuple[int, int, int, int]]:
+    """Chiffres lus dont une autre lecture plausible donne, elle aussi, une grille à solution unique.
+
+    Les règles du sudoku repèrent une case mal lue quand elle crée un doublon ou une grille insoluble.
+    Mais un 1 lu « 2 » peut aussi donner une grille valide, à solution unique, et fausse. Dans ce cas
+    deux solutions sont crédibles : on ne peut pas choisir à la place de l'utilisateur.
+    """
+    out = []
+    for i in range(81):
+        r, c = divmod(i, 9)
+        read = grid[r][c]
+        if read == 0 or probs[i, read] >= conf:
+            continue
+        for alt in np.argsort(-probs[i]):
+            alt = int(alt)
+            if alt in (0, read) or probs[i, alt] < min_alt:
+                continue
+            trial = [row[:] for row in grid]
+            trial[r][c] = alt
+            if is_valid_grid(trial) and count_solutions(trial, max_nodes=20_000) == 1:
+                out.append((r, c, read, alt))
+                break
+    return out
 
 
 EARLY_EXIT_SCORE = float(np.log(0.97))  # confiance moyenne (géométrique) des chiffres lus à 0°
@@ -170,7 +218,8 @@ class SudokuPipeline:
         p = cfg["pipeline"]
         kwargs = dict(device=p["device"], try_rotations=p["try_rotations"], repair=p["repair"],
                       detector_conf=p["detector_conf"], max_grids=p["max_grids"],
-                      rotation_early_exit=p.get("rotation_early_exit", True))
+                      rotation_early_exit=p.get("rotation_early_exit", True),
+                      warp_fallback=p.get("warp_fallback", True), check_ambiguity=p.get("check_ambiguity", True))
         kwargs.update(overrides)
         if cfg["models"]["source"] == "registry":
             return cls.from_registry(cfg.tracking_uri, cfg["models"]["registry_alias"], **kwargs)
@@ -188,6 +237,8 @@ class SudokuPipeline:
         max_grids: int = 4,
         classifier=None,
         rotation_early_exit: bool = True,
+        warp_fallback: bool = True,
+        check_ambiguity: bool = True,
     ):
         from sudoku_cv.digit_classifier import DigitClassifier
         from sudoku_cv.grid_detector import GridDetector
@@ -205,6 +256,10 @@ class SudokuPipeline:
         self.max_grids = max_grids
         # Lecture à 0° déjà sûre et grille à solution unique : inutile d'essayer les 3 autres orientations
         self.rotation_early_exit = rotation_early_exit
+        # Grille insoluble après le suivi des traits : 2e essai par une seule homographie sur les mêmes coins
+        self.warp_fallback = warp_fallback
+        # Solution trouvée mais une autre lecture plausible en donne une autre : statut "ambiguous"
+        self.check_ambiguity = check_ambiguity
 
     def _detect(self, image: np.ndarray) -> tuple[list, float]:
         t0 = time.perf_counter()
@@ -246,7 +301,7 @@ class SudokuPipeline:
             results.append(res)
             if res.status == "solved":
                 break
-        rank = {"solved": 0, "unsolvable": 1, "complete": 2, "no_grid": 3}
+        rank = {"solved": 0, "ambiguous": 1, "unsolvable": 2, "complete": 3, "no_grid": 4}
         best = min(results, key=lambda r: rank[r.status])  # à égalité, la détection la plus sûre
         best.timings["total"] = time.perf_counter() - t0
         return best
@@ -259,7 +314,26 @@ class SudokuPipeline:
         res.timings["warp"] = t2 - t1
         if cells is None:
             return res
+        res.warp = "bbox" if cells.corners is None else "dewarp"
+        self._read_and_solve(res, cells, t2)
+        if self.warp_fallback and res.status == "unsolvable" and cells.corners is not None:
+            # Repli : suivi des traits parti de travers (traits fins d'une capture d'écran, grille
+            # voisine...). Une grille plane se redresse aussi bien par une seule homographie sur les
+            # mêmes 4 coins. Ce 2e essai ne coûte du temps que sur les échecs.
+            t4 = time.perf_counter()
+            flat, points = _homography_cells(image, cells.corners)
+            alt = PipelineResult(status="no_grid", bbox=bbox, bbox_conf=conf, warp="homography")
+            alt.timings["warp"] = res.timings["warp"] + time.perf_counter() - t4
+            self._read_and_solve(alt, _make_cells(flat, points, cells.corners), time.perf_counter())
+            for key in ("classify", "solve"):
+                alt.timings[key] += res.timings[key]
+            if alt.status in ("solved", "ambiguous"):
+                alt.orientations_tried += res.orientations_tried
+                return alt
+        return res
 
+    def _read_and_solve(self, res: PipelineResult, cells: GridCells, t2: float) -> None:
+        """Lecture des 81 cases (orientation), réparation et résolution ; remplit res."""
         # Lecture dans chaque orientation, on garde la plus vraisemblable
         best = None
         for k in range(4 if self.try_rotations else 1):
@@ -285,7 +359,7 @@ class SudokuPipeline:
             # 81 chiffres : une grille-solution imprimée (« solution du n° précédent »), pas un sudoku à résoudre
             res.status = "complete"
             res.timings["solve"] = time.perf_counter() - t3
-            return res
+            return
         if self.repair:
             fixed = repair_grid(probs)
             if fixed is not None:
@@ -295,8 +369,11 @@ class SudokuPipeline:
         if res.grid is not None:
             res.solution = solve(res.grid)
         res.status = "solved" if res.solution is not None else "unsolvable"
+        if res.solution is not None and self.check_ambiguity:
+            res.ambiguous = ambiguous_cells(res.grid, probs)
+            if res.ambiguous:
+                res.status = "ambiguous"
         res.timings["solve"] = time.perf_counter() - t3
-        return res
 
 
 def render_solution(image: np.ndarray, res: PipelineResult, color=(40, 160, 0)) -> np.ndarray:
