@@ -64,13 +64,16 @@ def stress_sets(stress_dir: Path) -> list[Sample]:
 
 
 def group_photos(folder: Path, labels: Path) -> list[Sample]:
-    """Photos du groupe : labels/group_photos.json = {"fichier.jpg": {"type": ..., "grids": ["81 chiffres", ...]}}."""
+    """Photos du groupe : labels/group_photos.json = {"fichier.jpg": {"type": ..., "checked": true, "grids": [...]}}.
+
+    Seules les photos dont l'étiquette a été vérifiée à la main (checked) comptent.
+    """
     if not labels.exists():
         return []
     entries = json.loads(labels.read_text(encoding="utf-8"))
     out = []
     for name, e in sorted(entries.items()):
-        if name.startswith("_") or not e.get("grids") or not (folder / name).exists():
+        if name.startswith("_") or not e.get("checked") or not e.get("grids") or not (folder / name).exists():
             continue
         out.append(Sample(Path(name).stem, "group", folder / name, [grid_from_str(g) for g in e["grids"]],
                           category=e.get("type", "group")))

@@ -612,6 +612,9 @@ def show_photo(pipe, data: bytes, source: str, try_rotations: bool, repair: bool
         st.image(to_rgb(image), width="stretch")
         return
 
+    if res.status == "complete":
+        st.info("This grid is already full (probably a printed solution): there is nothing to solve.")
+
     base = res.grid if res.grid is not None else res.raw_grid
     doubtful = {(r, c) for r in range(9) for c in range(9) if res.confidence[r, c] < LOW_CONF}
     fixed = {(r, c) for r, c, _, _ in res.repaired}

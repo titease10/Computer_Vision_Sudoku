@@ -43,3 +43,23 @@ def test_repair_gives_up_when_errors_are_confident():
     probs[19] = 0.005
     probs[19, 4] = 0.955
     assert repair_grid(probs, max_changes=1) is None
+
+
+def test_repair_ignores_implausible_alternatives():
+    # case vide (0, 2) lue « 1 », 2e choix « vide » à 0,4 % seulement : jugé quasi impossible, donc pas essayé
+    probs = _probs(EASY)
+    probs[2] = 0.0005
+    probs[2, 1], probs[2, 0] = 0.95, 0.004
+    assert repair_grid(probs) is None
+    assert repair_grid(probs, min_alt_prob=0.0)[0] == EASY
+
+
+def test_dark_grid_is_inverted():
+    from sudoku_cv.pipeline import normalize_polarity
+
+    dark = np.full((450, 450, 3), 20, np.uint8)
+    dark[100:120, 100:110] = 230  # un chiffre clair
+    out = normalize_polarity(dark)
+    assert out[0, 0, 0] == 235 and out[105, 105, 0] == 25
+    light = 255 - dark
+    assert normalize_polarity(light) is light

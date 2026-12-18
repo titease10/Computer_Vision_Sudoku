@@ -160,6 +160,7 @@ async def solve_photo(
 
     grids = [result_to_dict(r, include_flat=include_flat, scale=scale) for r in results]
     solved = [g for g in grids if g["status"] == "solved"]
+    # une grille déjà complète (solution imprimée) n'est ni un succès ni un échec : elle est signalée à part
     body = {
         "status": "solved" if solved else ("unsolvable" if any(g["status"] == "unsolvable" for g in grids) else "no_grid"),
         "n_grids": results[0].n_grids,

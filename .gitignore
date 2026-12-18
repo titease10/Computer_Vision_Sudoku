@@ -1,7 +1,10 @@
 .venv/
 __pycache__/
 *.pyc
-data/
+data/*
+# photos prises par le groupe : versionnées (elles sont à nous), sauf les aperçus générés
+!data/group_photos/
+data/group_photos/_preview/
 mlruns/
 mlartifacts/
 runs/

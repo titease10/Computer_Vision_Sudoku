@@ -21,6 +21,16 @@ from sudoku_cv.warp import WARP_SIZE, dewarp_grid, find_grid_corners, warp_grid
 LOCALIZATIONS = ("cascade", "opencv", "bbox")
 
 
+def normalize_polarity(flat: np.ndarray) -> np.ndarray:
+    """Grille sur fond sombre (capture d'écran en thème sombre, ardoise) -> inversée en fond clair.
+
+    Le classifieur n'a vu que de l'encre foncée sur fond clair. On juge le fond par la médiane du canal le
+    plus sombre : les cases sont en majorité vides, donc la médiane est la couleur du fond.
+    """
+    dark = flat if flat.ndim == 2 else flat.min(axis=2)
+    return 255 - flat if np.median(dark) < 100 else flat
+
+
 @dataclass
 class GridCells:
     cells: list[np.ndarray]  # 81 cases prétraitées (64x64 BGR), ligne par ligne
@@ -49,13 +59,14 @@ def read_cells(image: np.ndarray, bbox: Optional[Sequence[float]] = None,
         if corners is None:
             return None
         flat, points = dewarp_grid(image, corners)
+    flat = normalize_polarity(flat)  # les deux branches
     cells = [preprocess_cell(c) for c in split_cells(flat)]
     return GridCells(cells=cells, flat=flat, points=points)
 
 
 @dataclass
 class PipelineResult:
-    status: str  # "solved", "no_grid", "unsolvable"
+    status: str  # "solved", "no_grid", "unsolvable", "complete" (grille déjà remplie : rien à résoudre)
     bbox: Optional[np.ndarray] = None  # bbox YOLO [x1, y1, x2, y2] (None : OpenCV seul)
     bbox_conf: float = 0.0
     rotation: int = 0  # nombre de quarts de tour (sens trigo) appliqués à la grille redressée
@@ -85,7 +96,7 @@ def _grid_score(probs: np.ndarray) -> float:
 
 def repair_grid(
     probs: np.ndarray, n_suspects: int = 8, max_changes: int = 2, n_alternatives: int = 2,
-    time_budget: float = 3.0, max_nodes: int = 20_000,
+    time_budget: float = 3.0, max_nodes: int = 20_000, min_alt_prob: float = 0.01,
 ) -> Optional[tuple[list[list[int]], list[tuple[int, int, int, int]]]]:
     """Corrige une lecture invalide en exploitant les règles du sudoku.
 
@@ -95,7 +106,9 @@ def repair_grid(
     Retourne (grille réparée, changements) ou None si rien ne marche.
 
     Garde-fous : chaque vérification d'unicité est limitée à `max_nodes` nœuds de recherche, et la
-    réparation entière à `time_budget` secondes. Une lecture très dégradée peut sinon bloquer le
+    réparation entière à `time_budget` secondes. Une alternative à laquelle le classifieur donne moins de
+    `min_alt_prob` n'est pas essayée : sur les photos dégradées, les réparations fausses remplaçaient
+    justement une case par une valeur jugée quasi impossible (< 1 %), les justes jamais (docs/09). Une lecture très dégradée peut sinon bloquer le
     solveur plusieurs minutes (grille sans conflit visible mais sans solution).
     """
     deadline = time.perf_counter() + time_budget
@@ -111,6 +124,8 @@ def repair_grid(
         for cells in itertools.combinations(suspects, n):
             for alts in itertools.product(range(1, n_alternatives + 1), repeat=n):
                 changes = [(int(c), int(order[c, a])) for c, a in zip(cells, alts)]
+                if any(probs[c, v] < min_alt_prob for c, v in changes):
+                    continue
                 cost = sum(logp[c, grid[c]] - logp[c, v] for c, v in changes)
                 candidates.append((cost, changes))
     for _, changes in sorted(candidates, key=lambda x: x[0]):
@@ -223,8 +238,8 @@ class SudokuPipeline:
             results.append(res)
             if res.status == "solved":
                 break
-        best = next((r for r in results if r.status == "solved"),
-                    next((r for r in results if r.status != "no_grid"), results[0]))
+        rank = {"solved": 0, "unsolvable": 1, "complete": 2, "no_grid": 3}
+        best = min(results, key=lambda r: rank[r.status])  # à égalité, la détection la plus sûre
         best.timings["total"] = time.perf_counter() - t0
         return best
 
@@ -254,6 +269,11 @@ class SudokuPipeline:
         t3 = time.perf_counter()
         res.timings["classify"] = t3 - t2
 
+        if not (probs.argmax(axis=1) == 0).any():
+            # 81 chiffres : une grille-solution imprimée (« solution du n° précédent »), pas un sudoku à résoudre
+            res.status = "complete"
+            res.timings["solve"] = time.perf_counter() - t3
+            return res
         if self.repair:
             fixed = repair_grid(probs)
             if fixed is not None:
