@@ -1,0 +1,12 @@
+# Alternative à Hugging Face : Render (https://render.com). Copier ce fichier à la racine du dépôt,
+# puis « New > Blueprint » sur le dépôt.
+# Attention : l'offre gratuite (512 Mo de RAM) est juste pour PyTorch + 2 modèles ; prendre au moins « Starter ».
+services:
+  - type: web
+    name: snap-sudoku-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    healthCheckPath: /health
+    envVars:
+      - key: SUDOKU_MODELS_SOURCE
+        value: local
