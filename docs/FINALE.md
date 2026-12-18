@@ -20,7 +20,7 @@ Les cases non cochées demandent une action humaine (photos, compte cloud, rép�
 | OM2 Modélisation | 2/2 | comparaison chiffrée des 4 approches (performance, temps, taille) | — |
 | OM3 Évaluation | 1/2 | évaluation par étape (détection, coins, cases, solution), matrices de confusion dont 6/9, par type de photo, 468 images au lieu de 41 | élargir avec les photos du groupe |
 | OM4 MLflow | 0/2 | runs `approach_comparison` (parent + 4 approches + 4 variantes de contrôle), `step_eval`, `api_latency` ; rapport de tous les runs ; reproduction depuis le repo | **montrer l'interface MLflow en direct** (scénario dans la doc 12) |
-| OM5 Déploiement | 0/2 | API conteneurisée, gestion des erreurs, client avec reprises, latence mesurée, app branchée sur l'API, script de déploiement Hugging Face | **créer le compte Hugging Face et lancer `deploy/deploy_hf_space.py`**, puis `load_test_api.py --label cloud` |
+| OM5 Déploiement | 0/2 | API conteneurisée, gestion des erreurs, client avec reprises, latence mesurée en local et à travers Internet (tunnel Cloudflare, 303 ms p50), app branchée sur l'API publique | le jour J : `python deploy/start_tunnel.py --app` |
 | OM6 Ingénierie | 0/2 | config séparée (`config/config.yaml` + variables `SUDOKU_*`), CI GitHub Actions (tests, split, build et test de l'image), 62 tests, CONTRIBUTING | **chacun commite sous son nom** (Titien n'a aucun commit à son nom aujourd'hui) ; activer la CI (voir plus bas) |
 | OM7 Communication | 1/2 | chiffres pour chaque compromis, découpage de la présentation en 3 parties | **répéter à trois**, chacun sa partie et ses questions |
 | OC1 OpenCV | 1/2 | baseline OpenCV seule (coins + HOG/k-NN, sans réseau) dans le tableau final, avec ses chiffres et ses temps | — |
@@ -32,10 +32,8 @@ Les cases non cochées demandent une action humaine (photos, compte cloud, rép�
 1. **CI** : le jeton GitHub de cette machine n'a pas le droit `workflow`, donc `.github/workflows/ci.yml`
    n'est pas poussé. Une fois : `gh auth refresh -h github.com -s workflow`, puis
    `git add .github && git commit -m "CI GitHub Actions" && git push`.
-2. **Cloud** : compte sur huggingface.co, jeton « write », puis
-   `pip install huggingface_hub && hf auth login && python deploy/deploy_hf_space.py --space <compte>/snap-sudoku-api`.
-   Mettre l'URL obtenue dans le README (section API) et lancer
-   `python scripts/load_test_api.py --url https://<compte>-snap-sudoku-api.hf.space --label cloud`.
+2. **Cloud** : fait avec un tunnel Cloudflare gratuit (Hugging Face refuse les Spaces Docker sans abonnement
+   PRO). Le jour J : `python deploy/start_tunnel.py --app`, puis donner l'adresse affichée au jury.
 3. **Photos du groupe** : ~30 photos au téléphone, réparties à peu près ainsi : 8 journaux ou livres,
    6 grilles avec des chiffres écrits à la main, 6 photos d'écran ou captures d'écran (thème clair et sombre),
    5 pages avec plusieurs grilles, 5 cas difficiles (ombre, de biais, page courbée). Puis
@@ -63,3 +61,4 @@ Les cases non cochées demandent une action humaine (photos, compte cloud, rép�
 - Variantes : sans contrôle d'ambiguïté, 1,0 % de solutions fausses ; sans repli par homographie, écrans
   sombres à 20 % ; sans sortie anticipée, +157 ms de médiane pour le même résultat.
 - API locale : 395 ms par requête en médiane, 0 erreur sur 82 requêtes, ≈ 2,2 requêtes/s.
+- API à travers Internet (tunnel Cloudflare) : 303 ms en médiane, dont 51 ms de réseau, 0 erreur.

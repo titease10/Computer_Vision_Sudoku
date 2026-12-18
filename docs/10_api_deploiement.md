@@ -171,24 +171,37 @@ docker build -f Dockerfile.api -t snap-sudoku-api . && docker run -p 8000:8000 s
 Les poids sont dans le dépôt (`models/`, 8,7 Mo) : l'image de l'API n'a besoin ni de `data/` ni de
 MLflow, ce qui la rend déployable telle quelle. Leur provenance est dans [models/README.md](../models/README.md).
 
-## Déploiement cloud
+## Mise en ligne : API locale + tunnel Cloudflare (retenu, gratuit)
 
-Cible retenue : **Hugging Face Spaces** (Docker), gratuit, 2 vCPU et 16 Go de RAM, ce qui suffit pour
-PyTorch CPU et nos deux modèles nano. Render est décrit en alternative (`deploy/render.yaml`), mais son
-offre gratuite (512 Mo) est trop juste.
+Hugging Face Spaces était la cible prévue, mais la création du Space a été refusée le 18 décembre
+(`402 Payment Required` : les Spaces Docker demandent désormais l'abonnement PRO). Les offres
+d'hébergement gratuites restantes sont trop petites pour PyTorch (Render : 512 Mo) ou demandent une carte
+bancaire (Google Cloud Run). On a donc retenu un **tunnel Cloudflare** : l'API tourne sur notre machine et
+`cloudflared`, l'outil officiel de Cloudflare, gratuit et sans compte, lui donne une adresse publique en
+https (`https://<mots>.trycloudflare.com`). Les requêtes passent réellement par Internet et par le réseau
+de Cloudflare.
 
 ```bash
-pip install huggingface_hub
-hf auth login                                                   # jeton « write »
-python deploy/deploy_hf_space.py --space <compte>/snap-sudoku-api
-# l'API répond ensuite sur https://<compte>-snap-sudoku-api.hf.space/docs
-
-SUDOKU_API_URL=https://<compte>-snap-sudoku-api.hf.space streamlit run app/streamlit_app.py
-python scripts/load_test_api.py --url https://<compte>-snap-sudoku-api.hf.space --label cloud
+# une fois : télécharger cloudflared (github.com/cloudflare/cloudflared/releases) dans tools/cloudflared.exe
+python deploy/start_tunnel.py          # API + tunnel, affiche l'adresse publique ; Ctrl+C pour arrêter
+python deploy/start_tunnel.py --app    # + l'application Streamlit branchée sur l'adresse publique
+python scripts/load_test_api.py --url https://<mots>.trycloudflare.com --label cloud
 ```
 
-Le script prépare le dossier du Space (`Dockerfile.api` sur le port 7860 imposé par Hugging Face, code,
-config, poids) et l'envoie ; Hugging Face construit l'image.
+Limites, à dire clairement : l'API n'est en ligne que tant que la machine et le tunnel tournent, et
+l'adresse change à chaque lancement. Pour un service permanent, le même conteneur se déploie tel quel sur
+Hugging Face Spaces PRO (`deploy/deploy_hf_space.py`) ou sur un hébergeur à au moins 1 Go de RAM
+(`deploy/render.yaml`).
+
+Mesure à travers le tunnel (18 décembre, 41 photos de test, client sur la même machine que l'API, donc
+aller-retour complet par Cloudflare) :
+
+| Phase | Requêtes | Erreurs | Latence client p50 | p95 | max | Temps serveur p50 | Réseau + (dé)sérialisation p50 | Débit | Résolus |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 client | 41 | 0 | 303 ms | 823 ms | 890 ms | 252 ms | 51 ms | 2.60 req/s | 95 % |
+| 4 clients en parallèle | 41 | 0 | 1439 ms | 1960 ms | 2745 ms | 944 ms | 495 ms | 2.75 req/s | 95 % |
+
+Le réseau ajoute environ 50 ms par requête (51 ms en médiane). Le temps serveur est le même qu'en local.
 
 ## Latence mesurée
 

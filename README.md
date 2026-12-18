@@ -101,8 +101,12 @@ curl -F "image=@data/group_photos/livre_double_page.png" "http://localhost:8000/
 
 Statuts : `solved`, `ambiguous` (solution renvoyée avec les cases à vérifier), `unsolvable`, `complete`,
 `no_grid`. Erreurs : 415 (pas une image), 413 (trop lourd), 400 (illisible), 503 (modèles absents), 500 en
-JSON avec un identifiant de requête. Latence locale : 395 ms en médiane par requête, dont 3 ms de réseau.
-Détails, déploiement sur Hugging Face Spaces et test de charge : [doc 10](docs/10_api_deploiement.md).
+JSON avec un identifiant de requête.
+
+**Mise en ligne gratuite** : `python deploy/start_tunnel.py` lance l'API et un tunnel Cloudflare qui lui
+donne une adresse publique en https (Hugging Face exige un abonnement payant pour les Spaces Docker). À
+travers Internet : 303 ms en médiane par requête, dont 51 ms de réseau, 0 erreur sur 82 requêtes. Détails,
+limites et test de charge : [doc 10](docs/10_api_deploiement.md).
 
 ## Suivi des expériences et reproductibilité
 

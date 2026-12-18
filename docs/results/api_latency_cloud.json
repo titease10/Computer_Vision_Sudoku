@@ -1,0 +1,55 @@
+{
+ "url": "https://thinks-projector-ltd-creations.trycloudflare.com",
+ "label": "cloud",
+ "date": "2026-12-18 23:30",
+ "first_health_ms": 142.7031999992323,
+ "info": {
+  "version": "1.0.0",
+  "model_source": "local",
+  "models": {
+   "grid_detector": {
+    "file": "grid_detector.pt",
+    "size_mb": 5.51,
+    "sha256": "24fd9989d7754ae9"
+   },
+   "digit_classifier": {
+    "file": "digit_classifier.pt",
+    "size_mb": 3.21,
+    "sha256": "463101faffb314b1"
+   }
+  },
+  "pipeline": {
+   "try_rotations": true,
+   "repair": true,
+   "detector_conf": 0.25,
+   "max_grids": 4,
+   "device": "cpu"
+  },
+  "max_upload_mb": 10
+ },
+ "sequential": {
+  "requests": 41,
+  "errors": 0,
+  "error_rate": 0.0,
+  "client_p50_ms": 302.8982999967411,
+  "client_p95_ms": 823.0420000036247,
+  "client_max_ms": 889.7486999994726,
+  "server_p50_ms": 252.0,
+  "network_overhead_p50_ms": 50.898299996741116,
+  "throughput_rps": 2.6045821193522785,
+  "solved_rate": 0.9512195121951219
+ },
+ "concurrent_4": {
+  "requests": 41,
+  "errors": 0,
+  "error_rate": 0.0,
+  "client_p50_ms": 1438.7824000004912,
+  "client_p95_ms": 1960.0578000026871,
+  "client_max_ms": 2745.404999994207,
+  "server_p50_ms": 943.6,
+  "network_overhead_p50_ms": 495.18240000049116,
+  "throughput_rps": 2.7519805702117965,
+  "solved_rate": 0.9512195121951219
+ },
+ "bad_input_status": 400
+}

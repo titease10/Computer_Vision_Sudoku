@@ -21,3 +21,6 @@ notebooks/*.png
 notebooks/*.jpg
 .claude/
 .DS_Store
+
+# outils locaux (cloudflared)
+tools/

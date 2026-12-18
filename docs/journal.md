@@ -330,3 +330,22 @@ imprimé un peu flou comme un 4 avec 95 % de confiance (le vrai chiffre à 0,4 %
 hésitait (4 à 62 %, 1 à 26 %) et se laissait réparer. Apprendre le manuscrit a rendu le modèle plus
 sûr de lui sur certains chiffres imprimés. La photo est résolue quand même grâce au repli par
 homographie, mais c'est un cas d'échec à montrer.
+
+## Mise en ligne de l'API : Hugging Face refusé, tunnel Cloudflare retenu (18 décembre)
+
+- Hugging Face Spaces (cible prévue) : la création du Space échoue en `402 Payment Required`. Les Spaces
+  Docker et Gradio demandent désormais l'abonnement PRO ; seuls les Spaces statiques restent gratuits.
+- Pistes écartées : Render gratuit (512 Mo de RAM, trop juste pour PyTorch et les deux modèles ; il
+  faudrait passer en ONNX), Google Cloud Run (gratuit dans le quota, mais carte bancaire obligatoire),
+  Cloudflare Workers et Containers (pas de Python avec PyTorch, ou payant). Contrainte du groupe : ne rien payer.
+- Retenu : **tunnel Cloudflare** (`cloudflared`, gratuit, sans compte). L'API tourne sur notre machine et
+  reçoit une adresse publique https. Binaire officiel téléchargé depuis les releases GitHub de Cloudflare,
+  signature Authenticode vérifiée (Cloudflare, Inc.), rangé dans `tools/` (ignoré par git).
+- Script `deploy/start_tunnel.py` : lance l'API, ouvre le tunnel, attend la propagation DNS (environ
+  1 min la première fois : l'adresse ne se résout pas tout de suite), affiche l'adresse, et peut lancer
+  l'application branchée dessus (`--app`).
+- Mesure à travers le tunnel (`api_latency_cloud.md`) : 303 ms en médiane côté client, dont 51 ms de réseau,
+  0 erreur sur 82 requêtes, 95 % des grilles résolues. Le client de l'application (`RemotePipeline`) résout
+  une photo du groupe par cette adresse.
+- Limite assumée : le service n'est en ligne que pendant que la machine tourne, et l'adresse change à
+  chaque lancement.
