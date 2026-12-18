@@ -1,0 +1,1419 @@
+{
+ "_doc": "Généré par scripts/dataset_manifest.py. Ne pas éditer à la main.",
+ "grid_det": {
+  "counts": {
+   "test": 41,
+   "train": 156,
+   "val": 29
+  },
+  "distinct_grids": {
+   "train": 43,
+   "test": 27,
+   "val": 21
+  },
+  "sources": {
+   "rg1990": 24,
+   "wichtounet": 202
+  },
+  "photos": {
+   "rg_1": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "6a750fa20076",
+    "sha256": "afd00286261a0430"
+   },
+   "rg_10": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "767b8cb613af",
+    "sha256": "899d62f899d285ac"
+   },
+   "rg_11": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "da34d6792a29",
+    "sha256": "050a26fcecbe86bf"
+   },
+   "rg_12": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "da34d6792a29",
+    "sha256": "ddbb99e3d4e3cf02"
+   },
+   "rg_13": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "b633a4915d87",
+    "sha256": "073932d574fd3e71"
+   },
+   "rg_14": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "2de753d8909c",
+    "sha256": "231cbc8ce6502332"
+   },
+   "rg_15": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "45142ae74dbe",
+    "sha256": "ea0e51d586f35702"
+   },
+   "rg_16": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "3ead2af95703",
+    "sha256": "8a458547c664d4fd"
+   },
+   "rg_18": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "79d5444e3419",
+    "sha256": "3843bda57fb2cc84"
+   },
+   "rg_19": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "79d5444e3419",
+    "sha256": "caba2632e87e7f84"
+   },
+   "rg_2": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "d39ff7a6ecd5",
+    "sha256": "5a5392476706d02f"
+   },
+   "rg_20": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "7009005bf282",
+    "sha256": "6591826432318d89"
+   },
+   "rg_21": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "d51d31f4f210",
+    "sha256": "8beb2a51e081125b"
+   },
+   "rg_22": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "6a750fa20076",
+    "sha256": "3a85c57d14667f5d"
+   },
+   "rg_23": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "3c629b02d48a",
+    "sha256": "c51ad77a958e572a"
+   },
+   "rg_24": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "f1b77a7e01e8",
+    "sha256": "bf511af85125c885"
+   },
+   "rg_25": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "e032b61bb824",
+    "sha256": "9b1991c4a2450214"
+   },
+   "rg_3": {
+    "split": "train",
+    "source": "rg1990",
+    "grid_id": "58dbeb290a47",
+    "sha256": "17562bc8150ffaf1"
+   },
+   "rg_4": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "b2bddda04041",
+    "sha256": "c407c0c334782d03"
+   },
+   "rg_5": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "b2bddda04041",
+    "sha256": "d614ad95112794b3"
+   },
+   "rg_6": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "033c2ec46be7",
+    "sha256": "591346357aad9786"
+   },
+   "rg_7": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "033c2ec46be7",
+    "sha256": "5deaaeeaec6155f3"
+   },
+   "rg_8": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "033c2ec46be7",
+    "sha256": "e436451c600d3626"
+   },
+   "rg_9": {
+    "split": "test",
+    "source": "rg1990",
+    "grid_id": "033c2ec46be7",
+    "sha256": "7fa0d9455cf40ebc"
+   },
+   "w_image1": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "26ddf66b0b2ec590"
+   },
+   "w_image10": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "6a7ab7b81038",
+    "sha256": "e49a27ac98d70972"
+   },
+   "w_image100": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "08831ea777f5698e"
+   },
+   "w_image1000": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "e8864a9d4f5f",
+    "sha256": "ce94095c5fc3bbed"
+   },
+   "w_image1001": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e097a019ba42",
+    "sha256": "61ce3107b73c0f96"
+   },
+   "w_image1003": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "d0e77ba0dc09",
+    "sha256": "fbb16510a68e6c75"
+   },
+   "w_image1004": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "b8b991d27fc3",
+    "sha256": "007e4c706adef44e"
+   },
+   "w_image1005": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "cd2cd0233808",
+    "sha256": "77d0abf8a202c593"
+   },
+   "w_image1006": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8b047ce9cc89",
+    "sha256": "4fe649aa982937a9"
+   },
+   "w_image1007": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "88af6ff4d2f2",
+    "sha256": "e0afa7105e1c7d44"
+   },
+   "w_image1008": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "061d481e7a2f",
+    "sha256": "0eb2fe184c1c56be"
+   },
+   "w_image1009": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "cd6a85728a08",
+    "sha256": "1d70d32eac7c86c0"
+   },
+   "w_image101": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "97ba918572c096bc"
+   },
+   "w_image1011": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "c06b14b1e167",
+    "sha256": "0222a70dca4b1917"
+   },
+   "w_image1014": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "a3143bc20246",
+    "sha256": "f10561cf0ca8887f"
+   },
+   "w_image1019": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "b1faa1cfe8ed",
+    "sha256": "c18e88610d77b976"
+   },
+   "w_image102": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "9762f4bf29d57021"
+   },
+   "w_image1020": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "ce853c46b1cb",
+    "sha256": "863a0e966110ea0a"
+   },
+   "w_image1022": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "75b9d06e1fa7",
+    "sha256": "b30f14ee70e92fa1"
+   },
+   "w_image1024": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "a8babf3c39f1",
+    "sha256": "49176e04ae88a361"
+   },
+   "w_image1031": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "1ca16f83e4c7",
+    "sha256": "236370a1fa75344d"
+   },
+   "w_image1036": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "a5f5a8ea6e42",
+    "sha256": "40e1834a7c926b68"
+   },
+   "w_image1038": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "0320be933366",
+    "sha256": "3ac16ad5565402c5"
+   },
+   "w_image1039": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "55fbfddb7532",
+    "sha256": "3547072b5e2c5742"
+   },
+   "w_image104": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "ab9a3b330866a423"
+   },
+   "w_image1040": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "4338d9cf0224",
+    "sha256": "5dd6cb9e1090de17"
+   },
+   "w_image1041": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "79d990b4e6c5",
+    "sha256": "a73c722e19929f19"
+   },
+   "w_image1043": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "e9e18eb0e3fc",
+    "sha256": "1ec9f27b646c5cc6"
+   },
+   "w_image1045": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "dfeff25fd388",
+    "sha256": "d2535d609404d224"
+   },
+   "w_image1048": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "d0472307a573",
+    "sha256": "acd5f12cc83c7eaa"
+   },
+   "w_image1049": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "dfeff25fd388",
+    "sha256": "e2da659e06f2a518"
+   },
+   "w_image105": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "ea9915a596c02cd5"
+   },
+   "w_image1050": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "c227818361a3",
+    "sha256": "932f564bbb7c6bc1"
+   },
+   "w_image1055": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "c1ebbcec8d82",
+    "sha256": "03dc2cba989c0de5"
+   },
+   "w_image1059": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "bf0d02bc24da",
+    "sha256": "7122c3c7ee152b5c"
+   },
+   "w_image106": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "29d8fb0ee17ced94"
+   },
+   "w_image1062": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "b7aa036842bc",
+    "sha256": "0dbee15f5aa3e7e1"
+   },
+   "w_image1066": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "a5a45d0e27f8",
+    "sha256": "366e70186ba8acff"
+   },
+   "w_image1067": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "8a3bc551b014",
+    "sha256": "f0d85eb300194db8"
+   },
+   "w_image107": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "e041744c7eda8ba5"
+   },
+   "w_image1070": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "9aefa897445a",
+    "sha256": "dc193df5f8f33a5e"
+   },
+   "w_image1072": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "d481c3413687",
+    "sha256": "8c36a39e5f8a889b"
+   },
+   "w_image1073": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "4bc4e797f3c6",
+    "sha256": "6eb7c62eff3a3a2d"
+   },
+   "w_image1075": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "9b29fe375822",
+    "sha256": "24fa214dff0c10cd"
+   },
+   "w_image1076": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "6cc9146620ec",
+    "sha256": "e4832b9a1087d1eb"
+   },
+   "w_image1077": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "66d9398f7532",
+    "sha256": "8c0914bd0a52dad6"
+   },
+   "w_image1078": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "c0b329baab36",
+    "sha256": "20171335061ccdf1"
+   },
+   "w_image1080": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "3624489ea6c2",
+    "sha256": "5844dfd40b8eb466"
+   },
+   "w_image1081": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "1c692834c94c",
+    "sha256": "4286a3aca750bd76"
+   },
+   "w_image1082": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "7c0e31a31e66",
+    "sha256": "27bfae241341ad5b"
+   },
+   "w_image1083": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "db21c8a7ae4c",
+    "sha256": "d80bd85468f0a338"
+   },
+   "w_image1084": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2503f2b7e1ff",
+    "sha256": "9f4bac72e18a2347"
+   },
+   "w_image1086": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "261f6d53d417",
+    "sha256": "a8f2a67525153965"
+   },
+   "w_image1087": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d4bb6d447285",
+    "sha256": "d8cb3b681616345a"
+   },
+   "w_image1088": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "dfcd038738f0",
+    "sha256": "e8f81289a7451843"
+   },
+   "w_image109": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "f5a8ff8f94936bce"
+   },
+   "w_image11": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "1de4172061f9d109"
+   },
+   "w_image111": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "a945780db3a76100"
+   },
+   "w_image112": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "5b40fe0f2e7c2647"
+   },
+   "w_image113": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "851d4d8d7951146c"
+   },
+   "w_image114": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "81fd468ce00d36cf"
+   },
+   "w_image115": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "d157ac0f3acbe160"
+   },
+   "w_image116": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "3e9514c1ed3f14c7"
+   },
+   "w_image117": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "0f8b0088a5ae52e1"
+   },
+   "w_image118": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "28a056a67e35bef4"
+   },
+   "w_image119": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "3e9a2d507512",
+    "sha256": "e6ee0004b6505a32"
+   },
+   "w_image120": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "3e9a2d507512",
+    "sha256": "1fca9987c7cde91f"
+   },
+   "w_image122": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "3e9a2d507512",
+    "sha256": "523e812efd96529e"
+   },
+   "w_image125": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "c48b9c3c74853bf4"
+   },
+   "w_image126": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "0be104ea3bfaae2b"
+   },
+   "w_image127": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "75195726bd4ce1dd"
+   },
+   "w_image128": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "12191bbfa12678c8"
+   },
+   "w_image129": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "eefe5ee82f15f2e7"
+   },
+   "w_image13": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "ad020ef0d5f5e40e"
+   },
+   "w_image134": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "0d72f4993a0019de"
+   },
+   "w_image136": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "9cebdca7fcec311a"
+   },
+   "w_image139": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "0c1aa257480aaa75"
+   },
+   "w_image140": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "dc6db40115f75777"
+   },
+   "w_image143": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8e3bf4af88cd",
+    "sha256": "852690613796d38a"
+   },
+   "w_image145": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e032b61bb824",
+    "sha256": "ad93c373353e1515"
+   },
+   "w_image147": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e032b61bb824",
+    "sha256": "244876c35d8e599a"
+   },
+   "w_image148": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e032b61bb824",
+    "sha256": "637a502e8c94ac8d"
+   },
+   "w_image150": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "dc0388ac5531",
+    "sha256": "1bd6b069ebeb65b7"
+   },
+   "w_image151": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "dc0388ac5531",
+    "sha256": "a002ebf00c5b8e9a"
+   },
+   "w_image153": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "dc0388ac5531",
+    "sha256": "733f8b9b33d7745f"
+   },
+   "w_image154": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "dc0388ac5531",
+    "sha256": "e2ee5cc912da1dde"
+   },
+   "w_image155": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d8d759984388",
+    "sha256": "f226e0c0c368a934"
+   },
+   "w_image156": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d8d759984388",
+    "sha256": "7883380305a1073a"
+   },
+   "w_image157": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d8d759984388",
+    "sha256": "ee89746a1cea3375"
+   },
+   "w_image158": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d8d759984388",
+    "sha256": "3806518640c17bb3"
+   },
+   "w_image159": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "d8d759984388",
+    "sha256": "c039323d8b87fcbf"
+   },
+   "w_image16": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "64471c96378e8097"
+   },
+   "w_image160": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "0f9289fdd2a7",
+    "sha256": "f983355a60b915e1"
+   },
+   "w_image161": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "0f9289fdd2a7",
+    "sha256": "be60343955d24740"
+   },
+   "w_image162": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "0f9289fdd2a7",
+    "sha256": "936b444acd20e38d"
+   },
+   "w_image163": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "0f9289fdd2a7",
+    "sha256": "bfc6d384c6b6fbe1"
+   },
+   "w_image164": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "0f9289fdd2a7",
+    "sha256": "ee0cbfb98a594a2c"
+   },
+   "w_image165": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c820a2308e56",
+    "sha256": "3434252af3a219b8"
+   },
+   "w_image166": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c820a2308e56",
+    "sha256": "53963ecfc11d0829"
+   },
+   "w_image167": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c820a2308e56",
+    "sha256": "8fb0522cbed1b32c"
+   },
+   "w_image168": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c820a2308e56",
+    "sha256": "d9f5b94c0ab6d6cc"
+   },
+   "w_image169": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c820a2308e56",
+    "sha256": "9561a5991226d406"
+   },
+   "w_image17": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "682d7edd7ff8",
+    "sha256": "74900c5aef8b515f"
+   },
+   "w_image170": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3c629b02d48a",
+    "sha256": "18708bbd334323a8"
+   },
+   "w_image171": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3c629b02d48a",
+    "sha256": "d539085bbb37ae2f"
+   },
+   "w_image172": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3c629b02d48a",
+    "sha256": "64ca3d67d427b92c"
+   },
+   "w_image173": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3c629b02d48a",
+    "sha256": "c51ad77a958e572a"
+   },
+   "w_image174": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3c629b02d48a",
+    "sha256": "6d0460cb624ee9c8"
+   },
+   "w_image175": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "a22b187d6fa27511"
+   },
+   "w_image176": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "978ac39511e58f49"
+   },
+   "w_image177": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "f1b77a7e01e8",
+    "sha256": "bf511af85125c885"
+   },
+   "w_image178": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "47a63299367f8d1c"
+   },
+   "w_image179": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "3228fb4e1329a4af"
+   },
+   "w_image18": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "b673c96a1339",
+    "sha256": "eef8aa62b0c4bfb1"
+   },
+   "w_image180": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "9bd7a0c32d20d46c"
+   },
+   "w_image181": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "27922d830cf1be34"
+   },
+   "w_image182": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "3b37286ef228adf6"
+   },
+   "w_image183": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "088b6d3ef439e4d2"
+   },
+   "w_image184": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "967e5937914003fa"
+   },
+   "w_image185": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "f9131e12ca4e160a"
+   },
+   "w_image186": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "ff6fe42a8058",
+    "sha256": "37ae61136f740f1b"
+   },
+   "w_image188": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "3e9a2d507512",
+    "sha256": "174f86f57dcd13d3"
+   },
+   "w_image189": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e032b61bb824",
+    "sha256": "9b1991c4a2450214"
+   },
+   "w_image19": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "17c260e84ad0d50f"
+   },
+   "w_image191": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "628705feabd87747"
+   },
+   "w_image192": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "623a6bb3812357af"
+   },
+   "w_image193": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "8c9cab4032d5eeb5"
+   },
+   "w_image194": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "0e976e234b1268a7"
+   },
+   "w_image195": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8e3bf4af88cd",
+    "sha256": "52af7839b171ddfa"
+   },
+   "w_image196": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c1458068eb55",
+    "sha256": "d70846b9bc850632"
+   },
+   "w_image198": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "dc0388ac5531",
+    "sha256": "65d29fb2eb11d61e"
+   },
+   "w_image199": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "54c28f88842fb7a2"
+   },
+   "w_image2": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "b7ab205c68e92d11"
+   },
+   "w_image200": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "af32d8df220262ee"
+   },
+   "w_image201": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "15ee83de7a40",
+    "sha256": "8a931371029ad845"
+   },
+   "w_image202": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "34cead5f4363",
+    "sha256": "2a00566458d69ade"
+   },
+   "w_image203": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "d6b09b1d76b2",
+    "sha256": "addee2c495fd3938"
+   },
+   "w_image204": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "d0cc872e574a",
+    "sha256": "c80c5f6f438083df"
+   },
+   "w_image205": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "764974fce6c2",
+    "sha256": "11783a4e5ba95bc4"
+   },
+   "w_image206": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "a8f73ece1ed2",
+    "sha256": "e63de6f87972bbe6"
+   },
+   "w_image208": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "a8f73ece1ed2",
+    "sha256": "77261abedf19eb5f"
+   },
+   "w_image209": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "dfbb1f3afeec",
+    "sha256": "cd1027c6f61e2dc1"
+   },
+   "w_image21": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "c5f850151e8bda83"
+   },
+   "w_image210": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "1e79dd99e045",
+    "sha256": "5b05452d7fca230c"
+   },
+   "w_image211": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "72dd07a033dd",
+    "sha256": "ff7b182dfcfd4dfd"
+   },
+   "w_image22": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "46ee72ec04e23b18"
+   },
+   "w_image23": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "fb712e3effc42fa1"
+   },
+   "w_image24": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "8434a8f3ffb0a06d"
+   },
+   "w_image25": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "e35d52849d0c717b"
+   },
+   "w_image26": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "1c581d410c8565a0"
+   },
+   "w_image27": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "cf6585ce49b9dcbe"
+   },
+   "w_image28": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "b673c96a1339",
+    "sha256": "eef8aa62b0c4bfb1"
+   },
+   "w_image29": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "1f70a63c80303256"
+   },
+   "w_image30": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "9faca470b4d5ee3c"
+   },
+   "w_image31": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "fd3296e195b9e1a0"
+   },
+   "w_image32": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "56376f384b4ed156"
+   },
+   "w_image33": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "1f4e30cde58bb765"
+   },
+   "w_image34": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "9a77af2f2fb75f06"
+   },
+   "w_image35": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "52055feda35ae370"
+   },
+   "w_image36": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "50b8a526855b0591"
+   },
+   "w_image37": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "0ab1bb7dc4053784"
+   },
+   "w_image39": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "f8c512fd957d6712"
+   },
+   "w_image40": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "f8fa9e970b62e3c4"
+   },
+   "w_image41": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "d43d3ba66dfc6392"
+   },
+   "w_image42": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "e7d8ab56d3129e77"
+   },
+   "w_image43": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "bb77f97e02b78384"
+   },
+   "w_image44": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "7e8dd56c8e5472f4"
+   },
+   "w_image46": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "f1b77a7e01e8",
+    "sha256": "857c32140eb61abb"
+   },
+   "w_image47": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "99e20aad1839",
+    "sha256": "42bd048379b93f46"
+   },
+   "w_image50": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "3fb56244d722",
+    "sha256": "49a58ab151c14c53"
+   },
+   "w_image51": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "c86e93f1c703bb69"
+   },
+   "w_image56": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "8dc37e490f0e9158"
+   },
+   "w_image58": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "beb284fc029f71e5"
+   },
+   "w_image61": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "debf766c115ff4ae"
+   },
+   "w_image65": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "d397b89724ed510d"
+   },
+   "w_image69": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "1f30a801ee073772"
+   },
+   "w_image70": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c1458068eb55",
+    "sha256": "d70846b9bc850632"
+   },
+   "w_image71": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8e3bf4af88cd",
+    "sha256": "6878283d15e29612"
+   },
+   "w_image72": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8e3bf4af88cd",
+    "sha256": "2afa1e324da12d09"
+   },
+   "w_image73": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "54c28f88842fb7a2"
+   },
+   "w_image74": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "af32d8df220262ee"
+   },
+   "w_image76": {
+    "split": "val",
+    "source": "wichtounet",
+    "grid_id": "8e3bf4af88cd",
+    "sha256": "b510e505925e9a83"
+   },
+   "w_image77": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "b7892e8b4306228f"
+   },
+   "w_image79": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "b69c06817c172d24"
+   },
+   "w_image8": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "afa5a88a31af",
+    "sha256": "710c4f3f4f04ab5b"
+   },
+   "w_image80": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "7afba0c258bfc7af"
+   },
+   "w_image81": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "6d1d5bc4392cd29c"
+   },
+   "w_image82": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "777324ac1a49558a"
+   },
+   "w_image83": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "8625f64e8a37",
+    "sha256": "dada54f89d8f8485"
+   },
+   "w_image84": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "e032b61bb824",
+    "sha256": "1cd50c0a2a39bf41"
+   },
+   "w_image85": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "037b203d85fe",
+    "sha256": "01a370fb78334526"
+   },
+   "w_image87": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "f2ab938897b4",
+    "sha256": "cc2feea29a8ef354"
+   },
+   "w_image9": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "88780014d6b8",
+    "sha256": "89ccc5c4f79e4212"
+   },
+   "w_image90": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "9fff12efed0bfa98"
+   },
+   "w_image91": {
+    "split": "test",
+    "source": "wichtounet",
+    "grid_id": "99e20aad1839",
+    "sha256": "9477dd184b31a464"
+   },
+   "w_image93": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "05977899bd63c8f3"
+   },
+   "w_image94": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "242d3231ed5aa652"
+   },
+   "w_image95": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "85f3500efd7d1060"
+   },
+   "w_image96": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "f553d8c31044639b"
+   },
+   "w_image97": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "c107f1e05295",
+    "sha256": "4c6ff410d8bd3cb1"
+   },
+   "w_image98": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "37b1ad52f11d737d"
+   },
+   "w_image99": {
+    "split": "train",
+    "source": "wichtounet",
+    "grid_id": "2fc6c3075ea9",
+    "sha256": "63b038ee3f2477a1"
+   }
+  }
+ },
+ "cells": {
+  "digest": "f8135b619e5ac4c0",
+  "counts": {
+   "test": {
+    "0": 577,
+    "1": 39,
+    "2": 22,
+    "3": 37,
+    "4": 34,
+    "5": 44,
+    "6": 32,
+    "7": 35,
+    "8": 40,
+    "9": 31
+   },
+   "train": {
+    "0": 2203,
+    "1": 1635,
+    "2": 1608,
+    "3": 1617,
+    "4": 1632,
+    "5": 1611,
+    "6": 1611,
+    "7": 1614,
+    "8": 1635,
+    "9": 1587
+   },
+   "val": {
+    "0": 264,
+    "1": 264,
+    "2": 264,
+    "3": 264,
+    "4": 264,
+    "5": 264,
+    "6": 264,
+    "7": 264,
+    "8": 264,
+    "9": 264
+   }
+  }
+ },
+ "digest": "967b7fbeaaad"
+}
