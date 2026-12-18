@@ -26,11 +26,15 @@ import classify_service  # noqa: E402
 import demo  # noqa: E402
 import extras  # noqa: E402
 
+from sudoku_cv.config import load_config  # noqa: E402
 from sudoku_cv.pipeline import SudokuPipeline, render_solution  # noqa: E402
+from sudoku_cv.remote import RemotePipeline  # noqa: E402
 from sudoku_cv.solver import count_solutions, is_valid_grid, solve, solve_trace  # noqa: E402
 
-TRACKING_URI = f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}"
-LOCAL_WEIGHTS = (ROOT / "runs/grid/grid_v1/weights/best.pt", ROOT / "runs/cells/cells_v2/weights/best.pt")
+CONFIG = load_config()
+TRACKING_URI = CONFIG.tracking_uri
+LOCAL_WEIGHTS = (CONFIG.path("models", "grid_weights"), CONFIG.path("models", "digit_weights"))
+API_URL = os.environ.get("SUDOKU_API_URL", "").strip()  # défini : l'application passe par l'API REST
 LOW_CONF = 0.8  # en dessous, la case est signalée comme douteuse
 
 LIGHT_VARS = """--ink: #1F1D1A; --muted: #6A665C; --line: #E3DFD2; --paper: #FAF8F3; --card: #FFFEFA;
@@ -159,6 +163,12 @@ HERO = """
 
 @st.cache_resource(show_spinner="Loading models…")
 def load_pipeline(source: str, try_rotations: bool, repair: bool) -> SudokuPipeline:
+    if source == "api":
+        pipe = RemotePipeline(API_URL, options={"rotations": try_rotations, "repair": repair})
+        health = pipe.health()
+        if not health.get("models_loaded"):
+            raise RuntimeError(f"the API at {API_URL} has no model loaded: {health.get('error')}")
+        return pipe
     if source == "registry":
         return SudokuPipeline.from_registry(TRACKING_URI, try_rotations=try_rotations, repair=repair)
     return SudokuPipeline(*LOCAL_WEIGHTS, try_rotations=try_rotations, repair=repair)
@@ -684,9 +694,11 @@ def main() -> None:
 
     with st.sidebar:
         st.subheader("Demo options")
-        sources = ["registry", "local"]
-        source = st.radio("Models", sources, index=sources.index(os.environ.get("SUDOKU_MODEL_SOURCE", "registry")),
-                          format_func=lambda s: "MLflow Registry (champion)" if s == "registry" else "Local files")
+        sources = (["api"] if API_URL else []) + ["registry", "local"]
+        default = "api" if API_URL else os.environ.get("SUDOKU_MODEL_SOURCE", CONFIG["models"]["source"])
+        labels = {"api": f"REST API ({API_URL})", "registry": "MLflow Registry (champion)", "local": "Local files"}
+        source = st.radio("Models", sources, index=sources.index(default) if default in sources else 0,
+                          format_func=labels.get)
         try_rotations = st.checkbox("Test the 4 orientations", value=True,
                                     help="Without this option, a grid photographed sideways is misread.")
         repair = st.checkbox("Fix using the sudoku rules", value=True,

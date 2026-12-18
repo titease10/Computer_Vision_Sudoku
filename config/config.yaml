@@ -1,0 +1,33 @@
+# Configuration du projet, séparée du code.
+#
+# Tous les chemins sont relatifs à la racine du dépôt.
+# Chaque valeur peut être remplacée par une variable d'environnement SUDOKU_<SECTION>_<CLÉ>, par exemple :
+#   SUDOKU_MODELS_SOURCE=registry      SUDOKU_PIPELINE_DEVICE=cuda      SUDOKU_API_MAX_UPLOAD_MB=5
+# Un autre fichier peut être utilisé en entier avec SUDOKU_CONFIG=chemin/vers/config.yaml.
+
+models:
+  source: local                 # local : fichiers ci-dessous ; registry : alias du Model Registry MLflow
+  grid_weights: models/grid_detector.pt       # YOLO11n detect, run grid_v1
+  digit_weights: models/digit_classifier.pt   # YOLO11n-cls, run cells_v2
+  registry_alias: champion
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+
+pipeline:
+  device: cpu
+  detector_conf: 0.25           # seuil de confiance du détecteur de grille
+  try_rotations: true           # lire la grille dans les 4 orientations
+  repair: true                  # corriger une lecture invalide avec les règles du sudoku
+  max_grids: 4                  # nombre max de grilles traitées par photo
+
+api:
+  max_upload_mb: 10
+  max_side: 2000                # les photos plus grandes sont réduites avant traitement
+  cors_origins: ["*"]
+
+data:
+  grid_det: data/grid_det       # photos + boîtes YOLO + vérité terrain (corners.json)
+  cells: data/cells_cls_v2      # dataset de cases (YOLO-cls)
+  stress: data/stress           # jeux de test difficiles générés (scripts/make_stress_sets.py)
+  group_photos: data/group_photos   # photos prises par le groupe (labels/group_photos.json)

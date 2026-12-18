@@ -1,27 +1,51 @@
-# Stack de test : docker compose up --build   ->   http://localhost:8501
+# Stack complète : docker compose up --build
+#   API REST       http://localhost:8000/docs     (le modèle, servi par FastAPI)
+#   Application    http://localhost:8501          (consomme l'API)
+#   MLflow UI      docker compose --profile mlflow up mlflow   ->  http://localhost:5000
 # Tests unitaires : docker compose --profile test run --rm tests
-#
-# Les poids (runs/) ne sont pas versionnés : ils sont montés depuis l'hôte. Le registry MLflow (mlflow.db)
-# n'est pas monté : la source "local" est celle à utiliser dans le conteneur.
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: snap-sudoku-api
+    ports:
+      - "8000:8000"
+    environment:
+      SUDOKU_MODELS_SOURCE: local          # poids de models/, inclus dans l'image
+      SUDOKU_API_MAX_UPLOAD_MB: "10"
+    restart: unless-stopped
+
   app:
     build: .
+    image: snap-sudoku-app
     ports:
       - "8501:8501"
-      - "8512:8512"  # service de classification interrogé par le navigateur
+      - "8512:8512"  # service de classification du jeu, interrogé par le navigateur
     environment:
-      # Source des modèles dans la barre latérale : "local" (poids de runs/) ou "registry"
-      SUDOKU_MODEL_SOURCE: ${SUDOKU_MODEL_SOURCE:-local}
-      SNAP_AI_HOST: 0.0.0.0  # dans le conteneur, le service doit écouter sur toutes les interfaces
-    volumes:
-      - ./runs:/app/runs:ro
-      - ./src:/app/src:ro   # le code modifié est pris en compte sans rebuild
-      - ./app:/app/app:ro
+      SUDOKU_API_URL: http://api:8000      # l'application passe par l'API
+      SUDOKU_MODELS_SOURCE: local
+      SNAP_AI_HOST: 0.0.0.0
+    depends_on:
+      api:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8501/_stcore/health')"]
       interval: 15s
       timeout: 5s
       retries: 5
+
+  mlflow:
+    image: snap-sudoku-app   # même image que l'app : même version de MLflow que celle qui a écrit mlflow.db
+    build: .
+    profiles: ["mlflow"]
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow.db:/mlflow/mlflow.db
+      - ./mlruns:/mlflow/mlruns
+    working_dir: /mlflow
+    command: mlflow ui --backend-store-uri sqlite:///mlflow.db --host 0.0.0.0 --port 5000
 
   tests:
     build: .

@@ -1,0 +1,10 @@
+# Dépendances minimales pour servir le modèle (image Docker de l'API).
+ultralytics>=8.3
+opencv-python>=4.9
+numpy
+pillow
+pyyaml
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+httpx>=0.27

@@ -6,6 +6,7 @@ mlruns/
 mlartifacts/
 runs/
 *.pt
+!models/*.pt
 .pytest_cache/
 runs_cells_v1.log
 mlflow.db

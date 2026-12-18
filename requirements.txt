@@ -1,8 +1,10 @@
-ultralytics>=8.3
-opencv-python>=4.9
+# Environnement complet : entraînement, évaluation, application, API, tests.
+# PyTorch CPU (plus léger) : pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+-r requirements-api.txt
 mlflow>=2.14
 streamlit>=1.50
-numpy
-pillow
+pandas
+scikit-learn      # baseline OpenCV seul (k plus proches voisins sur HOG), métriques
+matplotlib        # figures (matrice de confusion, Grad-CAM, courbes)
 pytest
-markdown  # export PDF de la note de cadrage
+markdown          # export PDF de la note de cadrage

@@ -1,0 +1,29 @@
+# Image de l'API REST : autonome (code + poids de models/), prête pour un hébergement cloud.
+#   docker build -f Dockerfile.api -t snap-sudoku-api .
+#   docker run -p 8000:8000 snap-sudoku-api        ->  http://localhost:8000/docs
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# utilisateur non root (exigé par Hugging Face Spaces, bonne pratique ailleurs)
+RUN useradd -m -u 1000 app
+WORKDIR /app
+
+# PyTorch CPU d'abord, sinon ultralytics tire la version CUDA (plusieurs Go)
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
+
+COPY --chown=app config config
+COPY --chown=app models models
+COPY --chown=app src src
+COPY --chown=app api api
+
+USER app
+ENV PYTHONUNBUFFERED=1 YOLO_CONFIG_DIR=/tmp/ultralytics PORT=8000
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD python -c "import os, urllib.request as u; u.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/health')"
+# PORT est fixé par la plateforme cloud (Render, Cloud Run : variable ; Hugging Face Spaces : 7860)
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT} --workers 1"]

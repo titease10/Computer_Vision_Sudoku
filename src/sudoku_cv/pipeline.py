@@ -12,7 +12,13 @@ import numpy as np
 
 from sudoku_cv.cells import preprocess_cell, split_cells
 from sudoku_cv.solver import count_solutions, is_valid_grid, solve
-from sudoku_cv.warp import dewarp_grid, find_grid_corners
+from sudoku_cv.warp import WARP_SIZE, dewarp_grid, find_grid_corners, warp_grid
+
+# Façons de localiser la grille, comparées dans scripts/benchmark.py :
+#   cascade : cadre YOLO, puis coins OpenCV dans le cadre et suivi des traits (pages courbées)
+#   opencv  : coins OpenCV sur toute la photo, puis suivi des traits (pas de détecteur)
+#   bbox    : cadre YOLO seul, redressé tel quel par homographie (pas d'OpenCV pour les coins)
+LOCALIZATIONS = ("cascade", "opencv", "bbox")
 
 
 @dataclass
@@ -22,12 +28,27 @@ class GridCells:
     points: np.ndarray  # 10x10x2 intersections de la grille dans la photo d'origine
 
 
-def read_cells(image: np.ndarray, bbox: Optional[Sequence[float]] = None) -> Optional[GridCells]:
-    """Photo -> 81 cases prêtes pour le classifieur. None si aucune grille n'est trouvée."""
-    corners = find_grid_corners(image, bbox=bbox)
-    if corners is None:
-        return None
-    flat, points = dewarp_grid(image, corners)
+def read_cells(image: np.ndarray, bbox: Optional[Sequence[float]] = None,
+               localization: str = "cascade") -> Optional[GridCells]:
+    """Photo -> 81 cases prêtes pour le classifieur. None si aucune grille n'est trouvée.
+
+    localization="bbox" : les coins sont ceux du cadre YOLO, et la grille est redressée par une
+    seule homographie (sans recherche de contour ni suivi des traits).
+    """
+    if localization == "bbox":
+        if bbox is None:
+            return None
+        x1, y1, x2, y2 = (float(v) for v in bbox)
+        corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], dtype=np.float32)
+        flat, _, m_inv = warp_grid(image, corners)
+        step = (WARP_SIZE - 1) / 9
+        regular = np.array([[(j * step, i * step) for j in range(10)] for i in range(10)], np.float32)
+        points = cv2.perspectiveTransform(regular.reshape(-1, 1, 2), m_inv).reshape(10, 10, 2)
+    else:
+        corners = find_grid_corners(image, bbox=bbox)
+        if corners is None:
+            return None
+        flat, points = dewarp_grid(image, corners)
     cells = [preprocess_cell(c) for c in split_cells(flat)]
     return GridCells(cells=cells, flat=flat, points=points)
 
@@ -47,6 +68,8 @@ class PipelineResult:
     points: Optional[np.ndarray] = None  # 10x10x2, dans l'orientation de `grid`
     timings: dict[str, float] = field(default_factory=dict)
     n_grids: int = 0  # nombre de grilles détectées par YOLO sur la photo
+    index: int = 0  # rang de la grille parmi les détections (0 = la plus sûre)
+    probs: Optional[np.ndarray] = None  # (81, 10) probabilités du classifieur dans l'orientation retenue
 
 
 def _grid_score(probs: np.ndarray) -> float:
@@ -111,6 +134,20 @@ class SudokuPipeline:
         return cls(registry_weights("sudoku-grid-detector", tracking_uri, alias),
                    registry_weights("sudoku-digit-classifier", tracking_uri, alias), **kwargs)
 
+    @classmethod
+    def from_config(cls, cfg=None, **overrides) -> "SudokuPipeline":
+        """Charge le pipeline décrit par config/config.yaml (et les variables SUDOKU_*)."""
+        from sudoku_cv.config import load_config
+
+        cfg = cfg or load_config()
+        p = cfg["pipeline"]
+        kwargs = dict(device=p["device"], try_rotations=p["try_rotations"], repair=p["repair"],
+                      detector_conf=p["detector_conf"], max_grids=p["max_grids"])
+        kwargs.update(overrides)
+        if cfg["models"]["source"] == "registry":
+            return cls.from_registry(cfg.tracking_uri, cfg["models"]["registry_alias"], **kwargs)
+        return cls(cfg.path("models", "grid_weights"), cfg.path("models", "digit_weights"), **kwargs)
+
     def __init__(
         self,
         grid_weights: Optional[Union[str, Path]],
@@ -118,14 +155,47 @@ class SudokuPipeline:
         device: str = "cpu",
         try_rotations: bool = True,
         repair: bool = True,
+        localization: Optional[str] = None,
+        detector_conf: float = 0.25,
+        max_grids: int = 4,
     ):
         from sudoku_cv.digit_classifier import DigitClassifier
         from sudoku_cv.grid_detector import GridDetector
 
-        self.detector = GridDetector(grid_weights, device=device) if grid_weights else None
+        self.detector = GridDetector(grid_weights, device=device, conf=detector_conf) if grid_weights else None
         self.classifier = DigitClassifier(digit_weights, device=device)
         self.try_rotations = try_rotations
         self.repair = repair
+        self.localization = localization or ("cascade" if self.detector is not None else "opencv")
+        if self.localization not in LOCALIZATIONS:
+            raise ValueError(f"localization inconnue : {self.localization}")
+        if self.localization != "opencv" and self.detector is None:
+            raise ValueError(f"la localisation {self.localization!r} demande les poids du détecteur")
+        self.max_grids = max_grids
+
+    def _detect(self, image: np.ndarray) -> tuple[list, float]:
+        t0 = time.perf_counter()
+        dets = self.detector.detect_all(image)[: self.max_grids] if self.localization != "opencv" else []
+        return dets, time.perf_counter() - t0
+
+    def run_all(self, image: np.ndarray) -> list[PipelineResult]:
+        """Lit et résout chaque grille de la photo (une page de magazine en contient souvent plusieurs).
+
+        Retourne un résultat par grille détectée, de la plus sûre à la moins sûre. Sans détection
+        (ou en mode OpenCV seul), un seul résultat, cherché sur toute la photo.
+        """
+        t0 = time.perf_counter()
+        dets, detect_time = self._detect(image)
+        results = []
+        for k, (bbox, conf) in enumerate(dets or [(None, 0.0)]):
+            res = self._run_grid(image, bbox, conf)
+            res.n_grids, res.index = len(dets), k
+            res.timings["detect"] = detect_time
+            results.append(res)
+        total = time.perf_counter() - t0
+        for res in results:
+            res.timings["total"] = total
+        return results
 
     def run(self, image: np.ndarray) -> PipelineResult:
         """Lit et résout la grille de la photo.
@@ -134,12 +204,11 @@ class SudokuPipeline:
         la moins sûre et on garde la première résolue ; sinon le résultat de la plus sûre.
         """
         t0 = time.perf_counter()
-        dets = self.detector.detect_all(image) if self.detector is not None else []
-        detect_time = time.perf_counter() - t0
+        dets, detect_time = self._detect(image)
         results = []
-        for bbox, conf in dets or [(None, 0.0)]:  # aucune bbox : OpenCV sur toute l'image
+        for k, (bbox, conf) in enumerate(dets or [(None, 0.0)]):  # aucune bbox : OpenCV sur toute l'image
             res = self._run_grid(image, bbox, conf)
-            res.n_grids = len(dets)
+            res.n_grids, res.index = len(dets), k
             res.timings["detect"] = detect_time
             results.append(res)
             if res.status == "solved":
@@ -152,7 +221,7 @@ class SudokuPipeline:
     def _run_grid(self, image: np.ndarray, bbox: Optional[np.ndarray], conf: float) -> PipelineResult:
         res = PipelineResult(status="no_grid", bbox=bbox, bbox_conf=conf)
         t1 = time.perf_counter()
-        cells = read_cells(image, bbox=bbox)
+        cells = read_cells(image, bbox=bbox, localization=self.localization)
         t2 = time.perf_counter()
         res.timings["warp"] = t2 - t1
         if cells is None:
@@ -171,6 +240,7 @@ class SudokuPipeline:
         res.points = np.rot90(cells.points, res.rotation).copy()
         res.raw_grid = probs.argmax(axis=1).reshape(9, 9).tolist()
         res.confidence = probs.max(axis=1).reshape(9, 9)
+        res.probs = probs
         t3 = time.perf_counter()
         res.timings["classify"] = t3 - t2
 
@@ -211,3 +281,11 @@ def render_solution(image: np.ndarray, res: PipelineResult, color=(40, 160, 0)) 
             cv2.putText(out, text, (int(cx - tw / 2), int(cy + th / 2)), cv2.FONT_HERSHEY_SIMPLEX,
                         scale, color, thick, cv2.LINE_AA)
     return out
+
+
+def render_solutions(image: np.ndarray, results: Sequence[PipelineResult]) -> np.ndarray:
+    """`render_solution` pour chaque grille résolue de la photo."""
+    out = image
+    for res in results:
+        out = render_solution(out, res)
+    return out if out is not image else image.copy()
