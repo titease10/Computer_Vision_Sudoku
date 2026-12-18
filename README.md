@@ -108,6 +108,10 @@ donne une adresse publique en https (Hugging Face exige un abonnement payant pou
 travers Internet : 303 ms en médiane par requête, dont 51 ms de réseau, 0 erreur sur 82 requêtes. Détails,
 limites et test de charge : [doc 10](docs/10_api_deploiement.md).
 
+**Démo en une commande** : `python scripts/demo_start.py` lance l'interface MLflow, l'API, le tunnel et
+l'application branchée sur l'API publique, puis affiche les liens directs vers le benchmark et le registre
+dans MLflow. Déroulé de la démo : [docs/DEMO.md](docs/DEMO.md) ; captures réelles : [docs/img/screens/](docs/img/screens/).
+
 ## Suivi des expériences et reproductibilité
 
 - **MLflow** (`mlflow.db`) : entraînements (`digit_classification`, `grid_detection`), évaluations

@@ -33,24 +33,20 @@ Les cases non cochées demandent une action humaine (photos, compte cloud, rép�
    n'est pas poussé. Une fois : `gh auth refresh -h github.com -s workflow`, puis
    `git add .github && git commit -m "CI GitHub Actions" && git push`.
 2. **Cloud** : fait avec un tunnel Cloudflare gratuit (Hugging Face refuse les Spaces Docker sans abonnement
-   PRO). Le jour J : `python deploy/start_tunnel.py --app`, puis donner l'adresse affichée au jury.
+   PRO). Le jour J : `python scripts/demo_start.py`, puis donner l'adresse publique affichée au jury.
 3. **Photos du groupe** : ~30 photos au téléphone, réparties à peu près ainsi : 8 journaux ou livres,
    6 grilles avec des chiffres écrits à la main, 6 photos d'écran ou captures d'écran (thème clair et sombre),
    5 pages avec plusieurs grilles, 5 cas difficiles (ombre, de biais, page courbée). Puis
    `python scripts/label_photos.py`, vérification à la main, `python scripts/benchmark.py`.
 4. **Commits à son nom** : chaque membre configure `git config user.name/user.email` et pousse au moins
    sa partie (ex. Titien : relecture et commit de l'API ou des tests ; Aymeric : les photos du groupe).
-5. **Présentation** : faite dans Claude Design (22 slides, lien partagé dans le groupe), parties réparties
+5. **Présentation** : faite dans Claude Design (25 slides, dont 3 de captures réelles de MLflow, de l'API et de l'application ; lien partagé dans le groupe), parties réparties
    entre les trois membres : chaque slide indique dans ses notes qui la présente. Démo : l'app branchée sur l'API cloud, puis MLflow.
 
 ## Démo de la finale (5 min)
 
-1. `docker compose up` déjà lancé : montrer `docker compose ps` (API + app), puis http://localhost:8000/docs.
-2. App (http://localhost:8501) en mode API : une photo du groupe, puis une capture d'écran sombre, puis une
-   page à plusieurs grilles.
-3. `curl -F image=@photo.jpg localhost:8000/v1/solve` pour montrer la réponse JSON et les temps par étape ;
-   puis un PDF pour montrer l'erreur 415.
-4. MLflow : `approach_comparison` > dernier benchmark > comparer les 4 enfants.
+Une commande : `python scripts/demo_start.py`. Elle lance MLflow, l'API, le tunnel et l'application, puis
+affiche les liens à ouvrir. Le déroulé détaillé (quoi cliquer, qui présente, plan B) est dans [DEMO.md](DEMO.md).
 
 ## Résultats finaux à citer (benchmark du 18 décembre)
 

@@ -349,3 +349,22 @@ homographie, mais c'est un cas d'échec à montrer.
   une photo du groupe par cette adresse.
 - Limite assumée : le service n'est en ligne que pendant que la machine tourne, et l'adresse change à
   chaque lancement.
+
+## Démo en une commande et captures réelles dans la présentation (18 décembre)
+
+- `scripts/demo_start.py` lance l'interface MLflow, l'API, le tunnel Cloudflare et l'application branchée
+  sur l'API. Il réutilise un service déjà lancé. Il retrouve dans `mlflow.db` le dernier run parent du
+  benchmark pour afficher un lien direct vers sa vue graphique. Déroulé dans `docs/DEMO.md`.
+- Captures réelles prises avec Playwright et Chrome headless, rangées dans `docs/img/screens/` :
+  - MLflow : benchmark, versions du classifieur, courbes de cells_v3, registre et latence de l'API ;
+  - Swagger, servi par le tunnel ;
+  - l'application résolvant une photo du groupe par l'API publique (57 chiffres, 561 ms).
+- Problèmes rencontrés :
+  - dans MLflow 3, le tableau de comparaison affiche trop de métriques pour être lisible ; on utilise
+    plutôt la vue graphique, filtrée par nom de métrique ;
+  - le panneau d'assistant de MLflow masque une partie de l'écran : il faut le fermer avant la capture.
+- Présentation : trois slides ajoutées.
+  - `bench_mlflow`, après le tableau des approches : run du benchmark avec 8 runs enfants.
+  - `mlflow_entrainement` : versions du classifieur et registre.
+  - `api_live` : API en ligne et application.
+

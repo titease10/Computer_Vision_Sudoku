@@ -22,6 +22,7 @@ Pour une première lecture, le plus parlant est le [journal](journal.md), écrit
 | 11 | [11_explicabilite_limites.md](11_explicabilite_limites.md) | Grad-CAM et occlusion, cas d'échec, limites, éthique |
 | 12 | [12_mlflow_reproductibilite.md](12_mlflow_reproductibilite.md) | Suivi MLflow, versionnage des données, reproduction de zéro |
 | — | [FINALE.md](FINALE.md) | Préparation de la soutenance finale : remarques de mi-parcours, actions restantes, démo |
+| — | [DEMO.md](DEMO.md) | Démo : tout lancer en une commande, quoi montrer dans l'application, Swagger et MLflow |
 | — | [results/](results/) | Résultats générés par les scripts (benchmark, évaluation par étape, runs MLflow, latence de l'API) |
 
 ## Le pipeline
