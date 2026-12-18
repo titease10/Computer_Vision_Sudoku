@@ -1,0 +1,55 @@
+{
+ "url": "http://localhost:8000",
+ "label": "local",
+ "date": "2026-12-18 23:11",
+ "first_health_ms": 2096.9366999997874,
+ "info": {
+  "version": "1.0.0",
+  "model_source": "local",
+  "models": {
+   "grid_detector": {
+    "file": "grid_detector.pt",
+    "size_mb": 5.51,
+    "sha256": "24fd9989d7754ae9"
+   },
+   "digit_classifier": {
+    "file": "digit_classifier.pt",
+    "size_mb": 3.21,
+    "sha256": "463101faffb314b1"
+   }
+  },
+  "pipeline": {
+   "try_rotations": true,
+   "repair": true,
+   "detector_conf": 0.25,
+   "max_grids": 4,
+   "device": "cpu"
+  },
+  "max_upload_mb": 10
+ },
+ "sequential": {
+  "requests": 41,
+  "errors": 0,
+  "error_rate": 0.0,
+  "client_p50_ms": 395.2024999962305,
+  "client_p95_ms": 756.1885000031907,
+  "client_max_ms": 1320.9079000007478,
+  "server_p50_ms": 392.2,
+  "network_overhead_p50_ms": 3.0024999962304832,
+  "throughput_rps": 2.2303202430344036,
+  "solved_rate": 0.9512195121951219
+ },
+ "concurrent_4": {
+  "requests": 41,
+  "errors": 0,
+  "error_rate": 0.0,
+  "client_p50_ms": 1642.2423999974853,
+  "client_p95_ms": 3839.243800000986,
+  "client_max_ms": 3846.111300001212,
+  "server_p50_ms": 1235.5,
+  "network_overhead_p50_ms": 406.74239999748534,
+  "throughput_rps": 2.250485070100539,
+  "solved_rate": 0.9512195121951219
+ },
+ "bad_input_status": 400
+}

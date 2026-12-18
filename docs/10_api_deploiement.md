@@ -22,22 +22,113 @@ en JPEG base64), `include_flat` (grille redressée), `rotations` et `repair` (re
 cette requête). La documentation interactive (Swagger) est sur `/docs`.
 
 ```bash
-curl -F "image=@docs/img/user_grille_rose.jpg" "http://localhost:8000/v1/solve?render=true"
+curl -F "image=@data/group_photos/livre_double_page.png" "http://localhost:8000/v1/solve?all_grids=true"
 ```
 
-Extrait de réponse :
+Réponse réelle (18 décembre, API locale, modèles `champion`), les tableaux 9 × 9 étant coupés après la
+1re ligne. Photo du groupe : un livre ouvert sur deux grilles. La grille de gauche est résolue ; celle de
+droite, couverte de notes au crayon, est déclarée insoluble au lieu d'être inventée :
 
 ```json
 {
-  "status": "solved", "n_grids": 1, "n_solved": 1, "image_size": [446, 481], "inference_ms": 402.3,
-  "grids": [{
-    "index": 0, "status": "solved", "bbox": [12.4, 70.1, 433.0, 470.2], "bbox_conf": 0.93, "rotation": 0,
-    "raw_grid": [[4, 6, 0, 2, 0, 0, 0, 0, 0], "..."], "solution": [[4, 6, 9, 2, 7, 5, 1, 3, 8], "..."],
-    "confidence": [[0.999, 0.998, "..."]], "repaired": [],
-    "timings_ms": {"detect": 61.0, "warp": 120.4, "classify": 180.2, "solve": 12.9, "total": 402.3}
-  }]
+  "status": "solved",
+  "n_grids": 2,
+  "n_solved": 1,
+  "image_size": [585, 398],
+  "processing_scale": 1.0,
+  "inference_ms": 1066.2,
+  "grids": [
+    {
+      "index": 0,
+      "n_grids": 2,
+      "status": "solved",
+      "bbox": [6.2, 72.6, 283.8, 330.0],
+      "bbox_conf": 0.9333,
+      "rotation": 0,
+      "orientations_tried": 1,
+      "warp": "dewarp",
+      "raw_grid": [
+        [9, 0, 0, 0, 7, 0, 0, 0, 0],
+        "..."
+      ],
+      "grid": [
+        [9, 0, 0, 0, 7, 0, 0, 0, 0],
+        "..."
+      ],
+      "solution": [
+        [9, 8, 1, 2, 7, 5, 4, 3, 6],
+        "..."
+      ],
+      "confidence": [
+        [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        "..."
+      ],
+      "repaired": [],
+      "ambiguous": [],
+      "points": [
+        [
+          [33.6, 76.2],
+          [61.3, 76.8],
+          [88.0, 77.6],
+          [114.2, 78.6],
+          [141.5, 79.9],
+          [168.4, 81.3],
+          [194.3, 82.9],
+          [221.5, 84.8],
+          [248.1, 86.9],
+          [273.5, 89.1]
+        ],
+        "..."
+      ],
+      "timings_ms": {"warp": 197.4, "classify": 74.6, "solve": 27.6, "detect": 118.1, "total": 1066.1}
+    },
+    {
+      "index": 1,
+      "n_grids": 2,
+      "status": "unsolvable",
+      "bbox": [312.6, 89.7, 573.8, 343.5],
+      "bbox_conf": 0.9293,
+      "rotation": 0,
+      "orientations_tried": 4,
+      "warp": "dewarp",
+      "raw_grid": [
+        [3, 2, 3, 9, 7, 0, 0, 3, 8],
+        "..."
+      ],
+      "grid": null,
+      "solution": null,
+      "confidence": [
+        [0.781, 1.0, 1.0, 1.0, 0.462, 0.623, 0.715, 0.518, 1.0],
+        "..."
+      ],
+      "repaired": [],
+      "ambiguous": [],
+      "points": [
+        [
+          [323.0, 98.6],
+          [349.5, 98.9],
+          [375.4, 99.2],
+          [401.1, 99.4],
+          [427.8, 99.6],
+          [454.1, 99.7],
+          [480.5, 99.8],
+          [508.0, 99.8],
+          [535.0, 99.8],
+          [561.4, 99.7]
+        ],
+        "..."
+      ],
+      "timings_ms": {"warp": 201.7, "classify": 211.4, "solve": 4.7, "detect": 118.1, "total": 1066.1}
+    }
+  ]
 }
 ```
+
+Statuts possibles d'une grille : `solved`, `ambiguous` (solution trouvée, mais une autre lecture plausible
+d'une case en donne une autre : la solution est renvoyée avec la liste `ambiguous` des cases à vérifier),
+`unsolvable`, `complete` (grille déjà remplie, typiquement une solution imprimée), `no_grid`. Le champ `warp`
+dit si la grille a été redressée par suivi des traits (`dewarp`) ou par le repli sur une seule homographie
+(`homography`).
 
 ## Gestion des erreurs
 
@@ -49,7 +140,7 @@ Extrait de réponse :
 | Fichier trop gros (> `api.max_upload_mb`) | 413 | `fichier trop gros (max 10 Mo)` |
 | Modèles pas chargés | 503 | `modèles non chargés : ...` |
 | Erreur imprévue | 500 | `{"detail": "erreur interne", "request_id": "..."}` (la trace reste dans les logs) |
-| Aucune grille / grille illisible | 200 | `status: "no_grid"` ou `"unsolvable"` : ce n'est pas une erreur du service |
+| Aucune grille / grille illisible / lecture ambiguë | 200 | `status: "no_grid"`, `"unsolvable"` ou `"ambiguous"` : ce n'est pas une erreur du service |
 
 Une grille illisible n'est jamais « résolue au hasard » : la réponse dit `unsolvable` et l'application
 affiche qu'elle ne peut pas conclure. Les très grandes photos sont réduites à 2000 px de côté avant
@@ -105,3 +196,16 @@ config, poids) et l'envoie ; Hugging Face construit l'image.
 parallèle, et sépare le temps passé dans le serveur (`X-Process-Time-ms`) du reste (réseau, encodage).
 Les résultats sont dans [results/api_latency_local.md](results/api_latency_local.md) (et
 `api_latency_cloud.md` une fois l'API déployée), et dans l'expérience MLflow `api_latency`.
+
+Mesure locale du 18 décembre (portable, CPU, 41 photos de test en JPEG) :
+
+| Phase | Requêtes | Erreurs | Latence client p50 | p95 | max | Temps serveur p50 | Réseau + (dé)sérialisation p50 | Débit | Résolus |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 client | 41 | 0 | 395 ms | 756 ms | 1321 ms | 392 ms | 3 ms | 2.23 req/s | 95 % |
+| 4 clients en parallèle | 41 | 0 | 1642 ms | 3839 ms | 3846 ms | 1236 ms | 407 ms | 2.25 req/s | 95 % |
+
+Avec 4 clients, le débit ne monte pas (≈ 2,2 requêtes/s) : le pipeline est protégé par un verrou et
+traite une requête à la fois, les autres attendent (d'où un temps serveur de 1,2 s qui inclut l'attente).
+Pour servir plus de monde, il faudrait plusieurs workers uvicorn (chacun charge ses modèles, ≈ 300 Mo) ou
+un GPU. Le premier appel à `/health` prend environ 2 s : c'est la résolution de `localhost` sous Windows,
+pas le service.

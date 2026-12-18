@@ -1,75 +1,156 @@
-# Sudoku papier
+# Snap Sudoku : résoudre un sudoku papier à partir d'une photo
 
-On prend en photo une grille de sudoku de journal ou de livre, et les chiffres manquants
-s'écrivent directement sur la photo. Projet de computer vision de Vincent, Titien et Aymeric.
+On photographie une grille de journal ou de livre, et les chiffres manquants s'écrivent directement sur la
+photo. Projet de computer vision de Vincent, Titien et Aymeric.
 
 ![L'application sur une page de livre courbée](docs/img/app_resolu.png)
 
-Sur 41 photos jamais vues pendant l'entraînement, 40 sudokus sont résolus et aucune solution
-n'est fausse. La photo ratée montre une grille coupée par le bord de l'image : l'application
-répond qu'elle ne peut pas la résoudre.
+**Résultats** (benchmark du 18 décembre, CPU de portable) :
+
+- **95,1 %** des 41 photos réelles de test résolues, **99,4 %** des cases lues correctement ;
+- **0 solution fausse** sur 468 images (photos de test, versions dégradées, captures d'écran, grilles
+  manuscrites, pages à plusieurs grilles, photos du groupe) ;
+- **333 ms** par photo en médiane, servie par une API REST dans un conteneur Docker.
+
+Règle de conception : une solution fausse paraît crédible et l'utilisateur ne peut pas la repérer. Le
+pipeline préfère donc répondre « illisible » ou « à vérifier » plutôt que d'inventer une solution.
 
 ## Comment ça marche
 
-La photo passe par une suite d'étapes courtes, et chacune se teste à part :
+```
+photo
+ ├─ 1. détection de la grille      YOLO11n detect          cadre de chaque grille (plusieurs par page)
+ ├─ 2. coins                       OpenCV, dans le cadre   quadrilatère, vérifié par les traits de la grille
+ ├─ 3. redressement fin            suivi des 20 traits     grille plate, même sur une page courbée
+ │                                 (repli : une homographie si la grille obtenue est insoluble)
+ ├─ 4. lecture des 81 cases        YOLO11n-cls, 10 classes (0 = vide), dans les 4 orientations
+ ├─ 5. réparation                  règles du sudoku        2ᵉ choix des cases les moins sûres
+ ├─ 6. contrôle d'ambiguïté        une autre lecture plausible donne-t-elle une autre solution ?
+ └─ 7. résolution et rendu         backtracking + MRV      chiffres écrits dans les cases vides
+```
 
-1. **Trouver la grille.** Un YOLO (`yolo11n`) entraîné sur 156 photos encadre la grille, même
-   s'il y a une page voisine ou un tableau à côté.
-2. **Trouver ses coins.** Dans ce cadre, OpenCV cherche le contour de la grille. Le cadre seul
-   ne suffit pas : c'est un rectangle droit, alors qu'une grille photographiée de biais est un
-   quadrilatère quelconque.
-3. **La mettre à plat.** On suit les 20 traits de la grille et on redresse case par case, ce
-   qui marche aussi sur une page de livre courbée.
-4. **Lire les 81 cases.** Un second YOLO (`yolo11n-cls`) classe chaque case : vide ou 1 à 9.
-   La grille est lue dans les 4 orientations et on garde la plus crédible, parce que beaucoup
-   de photos sont prises de côté.
-5. **Résoudre.** Une vraie grille a une seule solution. Si ce n'est pas le cas de la lecture,
-   c'est qu'une case est mal lue : on essaie alors le 2ᵉ choix du classifieur sur les cases
-   les moins sûres. Le solveur (backtracking) termine le travail.
+L'apprentissage sert aux deux étapes que des règles écrites à la main font mal : trouver une grille dans
+une scène encombrée et reconnaître un chiffre. La géométrie et la logique du sudoku restent déterministes,
+et chaque étape a sa propre mesure, ce qui permet de dire laquelle a lâché quand le résultat est faux.
 
-On a réservé l'apprentissage aux deux étapes que des règles écrites à la main ne savent pas
-faire : reconnaître une grille dans une scène et reconnaître un chiffre. La géométrie et la
-résolution restent déterministes.
+## Comparaison des approches
 
-## Ce que chaque étape apporte
+Mêmes images et même post-traitement ; seules la localisation et la lecture changent
+([doc 9](docs/09_comparaison_approches.md), tableaux complets dans
+[docs/results/benchmark.md](docs/results/benchmark.md)).
 
-Mesuré sur les 41 photos de test, en ajoutant les briques une à une :
+| Approche | Taille | Cases justes | Sudokus résolus (test) | Solutions fausses (test) | p50 |
+|---|---|---|---|---|---|
+| OpenCV seul (coins + HOG/k-NN, aucun réseau) | 3,1 Mo | 95,1 % | 53,7 % | 0 % | 497 ms |
+| OpenCV + YOLO-cls | 3,2 Mo | 97,5 % | 95,1 % | 0 % | 302 ms |
+| YOLO seul (cadre + YOLO-cls) | 8,7 Mo | 88,3 % | 36,6 % | 2,4 % | 303 ms |
+| **Cascade YOLO → OpenCV → YOLO-cls (retenue)** | 8,7 Mo | **99,4 %** | **95,1 %** | **0 %** | 333 ms |
 
-| Configuration | Cases justes | Sudokus résolus | Solutions fausses |
-|---|---|---|---|
-| OpenCV seul, lecture brute | 94,9 % | 85,4 % | 0 % |
-| + détecteur YOLO | 96,9 % | 85,4 % | 0 % |
-| + choix de l'orientation | 99,4 % | 92,7 % | 0 % |
-| + réparation par les règles | 99,4 % | 97,6 % | 0 % |
+Sur le test (une grille bien cadrée par photo), la cascade égale OpenCV + YOLO-cls. Elle fait la différence
+sur les images difficiles : 2 à 4 grilles par page (100 % contre 0 %), deux vraies photos côte à côte
+(96,4 % contre 50 %), page sombre et bruitée (100 % contre 60 %), basse résolution (92,7 % contre 82,9 %).
+Ses points faibles : photos sous-exposées (63 %) et bruitées (71 %), où des chiffres pâles sont lus « vide ».
 
-Le test reste petit : 41 photos et 27 grilles distinctes, donc chaque photo pèse 2,4 points.
-Le détail, y compris les pistes abandonnées, est dans [docs/](docs/README.md).
-
-## Les difficultés qui ont le plus compté
-
-- **Une fuite de données.** Les jeux publics contiennent plusieurs photos de la même page. Notre
-  premier découpage par photo mettait les mêmes grilles en entraînement et en test. On a tout
-  refait avec un découpage par grille ([docs/02_donnees.md](docs/02_donnees.md)).
-- **Les pages courbées.** Une homographie ne peut pas aplatir une surface courbe, d'où le suivi
-  des traits ([docs/03_redressement.md](docs/03_redressement.md)).
-- **Une solution fausse inventée.** Sur une de nos photos, la réparation a produit une grille
-  valide mais fausse. Il a fallu 4 essais pour corriger la géométrie sans faire baisser le score
-  du test ([docs/journal.md](docs/journal.md)).
+Évaluation par étape, matrices de confusion (dont 6/9) : [docs/results/steps.md](docs/results/steps.md).
+Grad-CAM, cas d'échec et limites : [doc 11](docs/11_explicabilite_limites.md).
 
 ## Lancer le projet
 
+### Avec Docker (le plus simple)
+
 ```bash
-python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
-.venv/Scripts/streamlit run app/streamlit_app.py     # http://localhost:8501
+docker compose up --build            # API sur http://localhost:8000/docs, application sur http://localhost:8501
+docker compose --profile mlflow up mlflow          # interface MLflow sur http://localhost:5000
+docker compose --profile test run --rm tests       # tests unitaires dans le conteneur
 ```
 
-Les poids (`runs/`), le registry (`mlflow.db`) et les données (`data/`) ne sont pas versionnés.
-Il faut les récupérer ou réentraîner les modèles : les commandes sont dans
-[docs/README.md](docs/README.md).
+Les poids servis sont dans le dépôt ([models/](models/README.md), 8,7 Mo) : l'API démarre sans données ni
+entraînement.
 
-## Où en est le projet
+### En local
 
-Le pipeline, l'évaluation, le suivi MLflow et l'application Streamlit fonctionnent.
-L'API FastAPI prévue dans la note de cadrage n'est pas encore écrite : pour l'instant,
-l'application appelle directement le pipeline Python.
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt            # Linux/Mac : .venv/bin/pip
+.venv/Scripts/python -m pytest                           # 62 tests
+.venv/Scripts/uvicorn api.main:app --port 8000           # API
+SUDOKU_API_URL=http://localhost:8000 .venv/Scripts/streamlit run app/streamlit_app.py
+```
+
+Sans `SUDOKU_API_URL`, l'application charge les modèles elle-même.
+
+### Configuration
+
+Tous les réglages sont dans [config/config.yaml](config/config.yaml) : source des modèles (fichiers
+locaux ou alias `champion` du registre MLflow), seuils du pipeline, limites de l'API, chemins des données.
+Chaque clé peut être surchargée par une variable d'environnement `SUDOKU_<SECTION>_<CLÉ>`
+(par exemple `SUDOKU_MODELS_SOURCE=registry`) ; `SUDOKU_CONFIG` désigne un autre fichier.
+
+## API REST
+
+| Route | Rôle |
+|---|---|
+| `GET /health` | état du service et des modèles |
+| `GET /info` | version, empreinte SHA-256 des poids, réglages |
+| `POST /v1/solve` | photo en multipart → statut, grilles lues, solutions, coins, temps par étape |
+| `POST /v1/classify` | cases en base64 → chiffre lu et confiance |
+
+```bash
+curl -F "image=@data/group_photos/livre_double_page.png" "http://localhost:8000/v1/solve?all_grids=true"
+```
+
+Statuts : `solved`, `ambiguous` (solution renvoyée avec les cases à vérifier), `unsolvable`, `complete`,
+`no_grid`. Erreurs : 415 (pas une image), 413 (trop lourd), 400 (illisible), 503 (modèles absents), 500 en
+JSON avec un identifiant de requête. Latence locale : 395 ms en médiane par requête, dont 3 ms de réseau.
+Détails, déploiement sur Hugging Face Spaces et test de charge : [doc 10](docs/10_api_deploiement.md).
+
+## Suivi des expériences et reproductibilité
+
+- **MLflow** (`mlflow.db`) : entraînements (`digit_classification`, `grid_detection`), évaluations
+  (`pipeline_eval`, `step_eval`), benchmark (`approach_comparison` : un run parent, un run enfant par
+  approche), latence de l'API (`api_latency`). Les deux modèles servis sont dans le registre, alias
+  `champion`. Résumé de tous les runs : [docs/results/mlflow_runs.md](docs/results/mlflow_runs.md).
+- **Données versionnées** : [labels/dataset_manifest.json](labels/dataset_manifest.json) donne l'empreinte
+  SHA-256 de chaque image et son split. Le découpage se fait **par grille** (toutes les photos d'une même
+  grille dans le même ensemble) : `python scripts/check_split.py` vérifie qu'aucune grille de test n'est vue
+  à l'entraînement.
+- **Reproduire de zéro** (données publiques, entraînement, évaluation, service) :
+  [doc 12](docs/12_mlflow_reproductibilite.md).
+
+## Organisation du dépôt
+
+```
+config/config.yaml       tous les réglages
+src/sudoku_cv/           bibliothèque : détection, redressement, cases, classifieurs, solveur, pipeline,
+                         évaluation, sérialisation, client de l'API
+api/main.py              service FastAPI
+app/                     application Streamlit
+scripts/                 données, entraînement, benchmark, évaluation par étape, Grad-CAM, test de charge
+models/                  poids servis (+ provenance)
+labels/                  vérité terrain, manifeste du dataset, photos du groupe vérifiées
+data/group_photos/       photos du groupe (les autres données ne sont pas versionnées)
+docs/                    une page par étape, pistes abandonnées comprises ; docs/results/ est généré
+tests/                   tests unitaires (pytest)
+deploy/                  déploiement Hugging Face Spaces et Render
+Dockerfile.api, Dockerfile, docker-compose.yml
+```
+
+## Documentation
+
+Le [journal](docs/journal.md) raconte le projet au fil de l'eau : pistes essayées, problèmes, décisions.
+L'index de toutes les pages est dans [docs/README.md](docs/README.md).
+
+## Équipe
+
+| Membre | Domaine |
+|---|---|
+| Vincent | données, entraînement des modèles, MLflow, explicabilité |
+| Titien | pipeline, API, benchmark, tests |
+| Aymeric | application, photos de test, documentation |
+
+Règles de contribution : [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sources des données
+
+rg1990 (MIT), wichtounet/sudoku_dataset (CC-BY-4.0), MNIST, Chars74K (chiffres imprimés, 882 polices),
+et nos propres photos. Détails et licences : [doc 2](docs/02_donnees.md).

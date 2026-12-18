@@ -17,21 +17,28 @@ Pour une première lecture, le plus parlant est le [journal](journal.md), écrit
 | 6 | [06_pipeline_evaluation.md](06_pipeline_evaluation.md) | Pipeline complet, orientation, réparation, évaluation de bout en bout, Model Registry |
 | 7 | [07_application.md](07_application.md) | Application Streamlit (photo ou caméra, grille modifiable) |
 | 8 | [08_explication_complete.md](08_explication_complete.md) | Explication de chaque étape : fonctionnement, notions, fonctions appelées, limites, glossaire |
+| 9 | [09_comparaison_approches.md](09_comparaison_approches.md) | Comparaison chiffrée : OpenCV seul, OpenCV + YOLO-cls, YOLO seul, cascade ; robustesse par type de photo, latence par étape, variantes de contrôle |
+| 10 | [10_api_deploiement.md](10_api_deploiement.md) | API REST FastAPI, conteneurs Docker, déploiement cloud, latence mesurée |
+| 11 | [11_explicabilite_limites.md](11_explicabilite_limites.md) | Grad-CAM et occlusion, cas d'échec, limites, éthique |
+| 12 | [12_mlflow_reproductibilite.md](12_mlflow_reproductibilite.md) | Suivi MLflow, versionnage des données, reproduction de zéro |
+| — | [FINALE.md](FINALE.md) | Préparation de la soutenance finale : remarques de mi-parcours, actions restantes, démo |
+| — | [results/](results/) | Résultats générés par les scripts (benchmark, évaluation par étape, runs MLflow, latence de l'API) |
 
 ## Le pipeline
 
 ```
 Photo
-  ├─ détection de la grille (YOLO detect)        cadre de la grille        grid_v1 : mAP50 0,995
+  ├─ détection de la grille (YOLO detect)        cadre de chaque grille    grid_v1 : mAP50 0,995
   ├─ 4 coins (OpenCV, contours)                  quadrilatère
-  ├─ redressement fin (suivi des 20 traits)      grille plate 450×450
+  ├─ redressement fin (suivi des 20 traits)      grille plate 450×450      repli : une homographie
   ├─ découpage 9×9                               81 cases 64×64
-  ├─ classification (YOLO-cls, 10 classes)       grille lue (0 = vide)     cells_v2 : 99,8 %
+  ├─ classification (YOLO-cls, 10 classes)       grille lue (0 = vide)     cells_v3 : 100 % des cases de test
   ├─ orientation (4 rotations) + réparation      grille lue corrigée
+  ├─ contrôle d'ambiguïté                        « à vérifier » si une autre lecture donne une autre solution
   ├─ résolution (backtracking + MRV)             grille complète
   └─ rendu                                       chiffres écrits sur la photo
 
-41 photos de test : 97,6 % des sudokus résolus, 0 solution fausse.
+41 photos de test : 95,1 % des sudokus résolus ; 468 images au total : 0 solution fausse.
 ```
 
 Avec ce découpage, quand le résultat final est faux, on peut dire quelle étape a lâché (grille

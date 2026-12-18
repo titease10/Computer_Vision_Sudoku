@@ -34,12 +34,25 @@ EXPERIMENTS = [
 ]
 
 
-def fmt(v) -> str:
+RATE_HINTS = ("accuracy", "rate", "success", "map", "precision", "recall")
+TIME_HINTS = ("time_s", "_s_", "seconds")
+MS_HINTS = ("_ms", "latency")
+
+
+def fmt(v, key: str = "") -> str:
+    """Formate une métrique selon son nom : taux en %, temps en s ou ms, compte en entier."""
     if v is None or v != v:
         return ""
-    if abs(v) <= 1 and v != int(v):
+    k = key.lower()
+    if any(h in k for h in MS_HINTS):
+        return f"{v:.0f} ms"
+    if any(h in k for h in TIME_HINTS) or k.endswith("_s"):
+        return f"{v:.2f} s".replace(".", ",")
+    if any(h in k for h in RATE_HINTS) and abs(v) <= 1:
         return f"{100 * v:.1f} %".replace(".", ",")
-    return f"{v:.0f}" if abs(v) >= 10 else f"{v:.2f}".replace(".", ",")
+    if float(v).is_integer():
+        return f"{v:.0f}"
+    return f"{v:.2f}".replace(".", ",")
 
 
 def main() -> None:
@@ -72,7 +85,7 @@ def main() -> None:
             if not any(k in r.data.metrics for k in shown):
                 continue  # run parent sans métrique propre
             date = r.info.start_time and __import__("datetime").datetime.fromtimestamp(r.info.start_time / 1000).strftime("%d/%m %H:%M")
-            L.append(f"| {r.info.run_name} | {date} | " + " | ".join(fmt(r.data.metrics.get(k)) for k in shown) + " |")
+            L.append(f"| {r.info.run_name} | {date} | " + " | ".join(fmt(r.data.metrics.get(k), k) for k in shown) + " |")
         L.append("")
     L += ["## Les comparaisons qui ont guidé les choix\n",
           "| Choix | Runs comparés | Ce qu'ils ont montré |", "|---|---|---|",
