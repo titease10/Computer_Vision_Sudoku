@@ -1,0 +1,32 @@
+{
+ "_doc": [
+  "Photos prises par le groupe : 81 chiffres par grille, ligne par ligne, 0 = vide.",
+  "Remplie par scripts/label_photos.py (lecture du pipeline), puis corrigée et vérifiée à la main (checked: true).",
+  "type : journal, livre, manuscrit, ecran, capture, multi. author : qui a pris la photo."
+ ],
+ "journal_rose.png": {
+  "type": "journal",
+  "author": "groupe",
+  "checked": true,
+  "grids": [
+   "460200000001690000078000000004080001900000007700040300000000680000059200000006093"
+  ],
+  "pipeline_status": [
+   "solved"
+  ],
+  "note": "journal israélien, encre rose ; vérifiée chiffre par chiffre sur la photo"
+ },
+ "livre_double_page.png": {
+  "type": "livre",
+  "author": "groupe",
+  "checked": true,
+  "grids": [
+   "900070000500040081300080200400500300000000600000032507060000003700106900000050000"
+  ],
+  "pipeline_status": [
+   "solved",
+   "unsolvable"
+  ],
+  "note": "double page de livre : seule la grille de gauche est comptée. La grille de droite est couverte d'annotations au crayon, illisible : le pipeline la déclare insoluble (refus attendu)."
+ }
+}

@@ -80,7 +80,11 @@ class PipelineResult:
     timings: dict[str, float] = field(default_factory=dict)
     n_grids: int = 0  # nombre de grilles détectées par YOLO sur la photo
     index: int = 0  # rang de la grille parmi les détections (0 = la plus sûre)
+    orientations_tried: int = 0  # 1 si la lecture à 0° a suffi (sortie anticipée), 4 sinon
     probs: Optional[np.ndarray] = None  # (81, 10) probabilités du classifieur dans l'orientation retenue
+
+
+EARLY_EXIT_SCORE = float(np.log(0.97))  # confiance moyenne (géométrique) des chiffres lus à 0°
 
 
 def _grid_score(probs: np.ndarray) -> float:
@@ -165,7 +169,8 @@ class SudokuPipeline:
         cfg = cfg or load_config()
         p = cfg["pipeline"]
         kwargs = dict(device=p["device"], try_rotations=p["try_rotations"], repair=p["repair"],
-                      detector_conf=p["detector_conf"], max_grids=p["max_grids"])
+                      detector_conf=p["detector_conf"], max_grids=p["max_grids"],
+                      rotation_early_exit=p.get("rotation_early_exit", True))
         kwargs.update(overrides)
         if cfg["models"]["source"] == "registry":
             return cls.from_registry(cfg.tracking_uri, cfg["models"]["registry_alias"], **kwargs)
@@ -182,6 +187,7 @@ class SudokuPipeline:
         detector_conf: float = 0.25,
         max_grids: int = 4,
         classifier=None,
+        rotation_early_exit: bool = True,
     ):
         from sudoku_cv.digit_classifier import DigitClassifier
         from sudoku_cv.grid_detector import GridDetector
@@ -197,6 +203,8 @@ class SudokuPipeline:
         if self.localization != "opencv" and self.detector is None:
             raise ValueError(f"la localisation {self.localization!r} demande les poids du détecteur")
         self.max_grids = max_grids
+        # Lecture à 0° déjà sûre et grille à solution unique : inutile d'essayer les 3 autres orientations
+        self.rotation_early_exit = rotation_early_exit
 
     def _detect(self, image: np.ndarray) -> tuple[list, float]:
         t0 = time.perf_counter()
@@ -261,6 +269,10 @@ class SudokuPipeline:
             score = _grid_score(probs)
             if best is None or score > best[0]:
                 best = (score, k, flat, probs)
+            if (k == 0 and self.try_rotations and self.rotation_early_exit and score > EARLY_EXIT_SCORE
+                    and count_solutions(probs.argmax(axis=1).reshape(9, 9).tolist(), max_nodes=20_000) == 1):
+                break
+        res.orientations_tried = k + 1
         _, res.rotation, res.flat, probs = best
         res.points = np.rot90(cells.points, res.rotation).copy()
         res.raw_grid = probs.argmax(axis=1).reshape(9, 9).tolist()

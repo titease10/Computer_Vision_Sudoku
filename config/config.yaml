@@ -18,6 +18,7 @@ pipeline:
   device: cpu
   detector_conf: 0.25           # seuil de confiance du détecteur de grille
   try_rotations: true           # lire la grille dans les 4 orientations
+  rotation_early_exit: true     # ... sauf si la lecture à 0° est déjà sûre et a une solution unique
   repair: true                  # corriger une lecture invalide avec les règles du sudoku
   max_grids: 4                  # nombre max de grilles traitées par photo
 

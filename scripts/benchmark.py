@@ -45,7 +45,13 @@ APPROACHES = {
     "opencv_yolocls": dict(localization="opencv", reader="yolo11n-cls", label="OpenCV + YOLO-cls"),
     "yolo_only": dict(localization="bbox", reader="yolo11n-cls", label="YOLO seul (cadre + YOLO-cls)"),
     "cascade": dict(localization="cascade", reader="yolo11n-cls", label="Cascade YOLO → OpenCV → YOLO-cls"),
+    # variantes de contrôle de la cascade retenue (hors comparaison principale, voir --approaches)
+    "cascade_all_rotations": dict(localization="cascade", reader="yolo11n-cls", early_exit=False,
+                                  label="Cascade, 4 orientations toujours lues"),
+    "cascade_cells_v2": dict(localization="cascade", reader="yolo11n-cls", digit_weights="runs/cells/cells_v2/weights/best.pt",
+                             label="Cascade, classifieur cells_v2 (sans manuscrit)"),
 }
+MAIN = ["opencv_classic", "opencv_yolocls", "yolo_only", "cascade"]
 DATASET_LABELS = {
     "test": "Photos réelles de test", "test_blur": "réelles + flou", "test_noise": "réelles + bruit",
     "test_dark": "réelles sous-exposées", "test_lowres": "réelles en basse résolution (320 px)",
@@ -69,6 +75,8 @@ def params_count(weights: Path) -> int:
 def build(name: str, cfg) -> tuple[SudokuPipeline, dict]:
     a = APPROACHES[name]
     grid_w, digit_w = cfg.path("models", "grid_weights"), cfg.path("models", "digit_weights")
+    if a.get("digit_weights"):
+        digit_w = ROOT / a["digit_weights"]
     files, classifier = [], None
     if a["reader"] == "hog_knn":
         if not KNN_PATH.exists():
@@ -80,7 +88,8 @@ def build(name: str, cfg) -> tuple[SudokuPipeline, dict]:
     if a["localization"] != "opencv":
         files.append(grid_w)
     pipe = SudokuPipeline(grid_w if a["localization"] != "opencv" else None, digit_w if classifier is None else None,
-                          localization=a["localization"], classifier=classifier, try_rotations=True, repair=True)
+                          localization=a["localization"], classifier=classifier, try_rotations=True, repair=True,
+                          rotation_early_exit=a.get("early_exit", True))
     size = {"model_size_mb": sum(f.stat().st_size for f in files) / 1e6,
             "n_params": sum(params_count(f) for f in files if f.suffix == ".pt") if files else 0,
             "n_neural_nets": sum(f.suffix == ".pt" for f in files)}
@@ -116,7 +125,8 @@ def ms(v) -> str:
 
 
 def markdown(results: dict, meta: dict) -> str:
-    names = list(results)
+    names = [n for n in MAIN if n in results]
+    controls = [n for n in results if n not in MAIN]
     L = [f"# Comparaison des approches\n", f"*Généré par `scripts/benchmark.py` le {meta['date']} — {meta['machine']}. "
          f"Dataset {meta['dataset_digest']}. Ne pas éditer à la main.*\n"]
     t = {n: results[n]["datasets"].get("test", {}) for n in names}
@@ -149,12 +159,28 @@ def markdown(results: dict, meta: dict) -> str:
             first = next(results[n]["datasets"][d] for n in names if d in results[n]["datasets"])
             L.append(f"| {DATASET_LABELS[d]} | {first['n_images']} | "
                      + " | ".join(pct(results[n]["datasets"].get(d, {}).get(metric)) for n in names) + " |")
+    if controls and "cascade" in results:
+        variants = ["cascade"] + controls
+        L += ["", "## Variantes de la cascade retenue\n",
+              "Mêmes images ; seule change la ligne indiquée. Latences sur les 41 photos réelles de test.\n",
+              "| Variante | Résolus (test) | Lecture des cases (moyenne) | Latence moyenne | p50 | p95 | Manuscrit | Stylo | Écran sombre | Solutions fausses (toutes images) |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for n in variants:
+            d = results[n]["datasets"]
+            t = d.get("test", {})
+            allw = [m["wrong_solution_rate"] * m["n_grids"] for k, m in d.items() if ":" not in k]
+            ngr = sum(m["n_grids"] for k, m in d.items() if ":" not in k)
+            L.append(f"| {APPROACHES[n]['label']} | {pct(t.get('solved_rate'))} | {ms(t.get('step_ms_classify'))} | "
+                     f"{ms(t.get('latency_ms_mean'))} | {ms(t.get('latency_ms_p50'))} | {ms(t.get('latency_ms_p95'))} | "
+                     f"{pct(d.get('handwritten', {}).get('solved_rate'))} | {pct(d.get('partly_solved', {}).get('solved_rate'))} | "
+                     f"{pct(d.get('screenshot_dark', {}).get('solved_rate'))} | {pct(sum(allw) / ngr if ngr else None)} |")
     return "\n".join(L) + "\n"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--approaches", nargs="+", default=list(APPROACHES), choices=list(APPROACHES))
+    parser.add_argument("--approaches", nargs="+", default=list(APPROACHES), choices=list(APPROACHES),
+                        help="par défaut les 4 approches et les 2 variantes de contrôle de la cascade")
     parser.add_argument("--datasets", nargs="+", default=["test", "perturbed", "stress", "group"],
                         choices=["test", "perturbed", "stress", "group"])
     parser.add_argument("--limit", type=int, default=0, help="n images max par jeu (essai rapide)")
@@ -203,7 +229,9 @@ def main() -> None:
             with mlflow.start_run(run_name=name, nested=True):
                 a = APPROACHES[name]
                 mlflow.log_params({"approach": name, "localization": a["localization"], "reader": a["reader"],
-                                   "try_rotations": True, "repair": True, "dataset_digest": manifest["digest"]})
+                                   "try_rotations": True, "repair": True, "rotation_early_exit": a.get("early_exit", True),
+                                   "digit_weights": a.get("digit_weights", "models/digit_classifier.pt"),
+                                   "dataset_digest": manifest["digest"]})
                 mlflow.log_metrics({k: float(v) for k, v in size.items()})
                 for d, m in by_dataset.items():
                     mlflow.log_metrics({f"{d.replace(':', '_')}/{k}": float(v) for k, v in m.items()})

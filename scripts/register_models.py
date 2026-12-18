@@ -41,7 +41,7 @@ def register(client: mlflow.MlflowClient, model: str, experiment: str, run_name:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--grid-run", default="grid_v1")
-    parser.add_argument("--digit-run", default="cells_v2")
+    parser.add_argument("--digit-run", default="cells_v3")
     args = parser.parse_args()
 
     mlflow.set_tracking_uri(TRACKING_URI)

@@ -162,7 +162,7 @@ def evaluate_sample(pipe, s: Sample) -> dict:
         "digits_total": int((t_all > 0).sum()), "empty_total": int((t_all == 0).sum()),
         "digits_correct": sum(1 for a, b in pairs if a > 0 and a == b),
         "empty_correct": sum(1 for a, b in pairs if a == 0 and b == 0),
-        "pairs": pairs, "rotation": first.rotation, "repaired": len(first.repaired),
+        "pairs": pairs, "rotation": first.rotation, "orientations_tried": first.orientations_tried, "repaired": len(first.repaired),
         "corner_error": corner_error(first, s.corners) if s.corners is not None and not multi else None,
         "timings": timings,
     }
