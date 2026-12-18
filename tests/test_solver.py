@@ -88,3 +88,25 @@ def test_solve_trace_replays_to_solution():
         cur[r][c] = v if kind == "try" else 0
     assert cur == solve(EASY)
     assert solve_trace([[1, 1] + [0] * 7] + [[0] * 9 for _ in range(8)]) == []
+
+
+def test_budget_stops_a_hopeless_search():
+    # Grille sans conflit visible mais sans solution : jamais « 1 solution », et la recherche s'arrête vite.
+    import time
+    from sudoku_cv.solver import count_solutions, solve
+
+    g = [[0] * 9 for _ in range(9)]
+    g[0][:8] = [1, 2, 3, 4, 5, 6, 7, 8]
+    g[1][8] = 9  # la case (0, 8) n'a plus de candidat : insoluble
+    t0 = time.perf_counter()
+    assert count_solutions(g, max_nodes=2000) != 1
+    assert solve(g, max_nodes=2000) is None
+    assert time.perf_counter() - t0 < 2
+
+
+def test_budget_never_claims_uniqueness():
+    from sudoku_cv.solver import count_solutions
+
+    empty = [[0] * 9 for _ in range(9)]
+    assert count_solutions(empty, max_nodes=10) in (0, 2)  # budget épuisé : jamais « 1 solution »
+    assert count_solutions(EASY) == 1

@@ -8,6 +8,15 @@ from typing import Optional, Sequence
 
 Grid = list[list[int]]
 
+# Budget de recherche par défaut (nœuds du backtracking). Une vraie grille de journal se résout en quelques
+# centaines de nœuds avec MRV ; une grille mal lue, sans conflit visible mais sans solution, peut demander
+# des millions de nœuds pour le prouver. Au-delà du budget, on abandonne (voir count_solutions).
+MAX_NODES = 50_000
+
+
+class _BudgetExceeded(Exception):
+    pass
+
 
 def _to_list(grid: Sequence[Sequence[int]]) -> Grid:
     g = [[int(v) for v in row] for row in grid]
@@ -34,18 +43,26 @@ def is_valid_grid(grid: Sequence[Sequence[int]]) -> bool:
     return True
 
 
-def solve(grid: Sequence[Sequence[int]]) -> Optional[Grid]:
-    """Résout la grille. Retourne la grille complète, ou None si insoluble / invalide."""
-    solutions = _search(grid, limit=1)
+def solve(grid: Sequence[Sequence[int]], max_nodes: Optional[int] = MAX_NODES) -> Optional[Grid]:
+    """Résout la grille. Retourne la grille complète, ou None si insoluble / invalide / budget dépassé."""
+    try:
+        solutions = _search(grid, limit=1, max_nodes=max_nodes)
+    except _BudgetExceeded as exc:
+        solutions = exc.args[0]
     return solutions[0] if solutions else None
 
 
-def count_solutions(grid: Sequence[Sequence[int]], limit: int = 2) -> int:
+def count_solutions(grid: Sequence[Sequence[int]], limit: int = 2, max_nodes: Optional[int] = MAX_NODES) -> int:
     """Nombre de solutions, compté jusqu'à `limit` (0 = invalide ou insoluble).
 
     Une vraie grille de journal a exactement 1 solution : 0 ou 2+ trahit une mauvaise lecture.
+    Si la recherche dépasse `max_nodes`, l'unicité n'est pas prouvée : on renvoie 0 si aucune solution
+    n'a été trouvée, `limit` sinon. Jamais 1 : une grille douteuse est refusée, pas résolue au hasard.
     """
-    return len(_search(grid, limit=limit))
+    try:
+        return len(_search(grid, limit=limit, max_nodes=max_nodes))
+    except _BudgetExceeded as exc:
+        return limit if exc.args[0] else 0
 
 
 def solve_trace(grid: Sequence[Sequence[int]]) -> list[tuple[str, int, int, int]]:
@@ -59,11 +76,12 @@ def solve_trace(grid: Sequence[Sequence[int]]) -> list[tuple[str, int, int, int]
     return events
 
 
-def _search(grid: Sequence[Sequence[int]], limit: int, on_event=None) -> list[Grid]:
+def _search(grid: Sequence[Sequence[int]], limit: int, on_event=None, max_nodes: Optional[int] = None) -> list[Grid]:
     g = _to_list(grid)
     if not is_valid_grid(g):
         return []
     solutions: list[Grid] = []
+    nodes = [0]
 
     rows = [set() for _ in range(9)]
     cols = [set() for _ in range(9)]
@@ -84,6 +102,9 @@ def _search(grid: Sequence[Sequence[int]], limit: int, on_event=None) -> list[Gr
 
     def backtrack() -> bool:
         """Retourne True quand `limit` solutions ont été trouvées (arrêt de la recherche)."""
+        nodes[0] += 1
+        if max_nodes is not None and nodes[0] > max_nodes:
+            raise _BudgetExceeded(solutions)
         if not empties:
             solutions.append([row[:] for row in g])
             return len(solutions) >= limit

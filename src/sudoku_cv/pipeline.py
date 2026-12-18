@@ -84,7 +84,8 @@ def _grid_score(probs: np.ndarray) -> float:
 
 
 def repair_grid(
-    probs: np.ndarray, n_suspects: int = 8, max_changes: int = 2, n_alternatives: int = 2
+    probs: np.ndarray, n_suspects: int = 8, max_changes: int = 2, n_alternatives: int = 2,
+    time_budget: float = 3.0, max_nodes: int = 20_000,
 ) -> Optional[tuple[list[list[int]], list[tuple[int, int, int, int]]]]:
     """Corrige une lecture invalide en exploitant les règles du sudoku.
 
@@ -92,10 +93,15 @@ def repair_grid(
     les cases les moins sûres par leurs choix suivants du classifieur (au plus `max_changes`
     cases), en essayant les combinaisons de la plus probable à la moins probable.
     Retourne (grille réparée, changements) ou None si rien ne marche.
+
+    Garde-fous : chaque vérification d'unicité est limitée à `max_nodes` nœuds de recherche, et la
+    réparation entière à `time_budget` secondes. Une lecture très dégradée peut sinon bloquer le
+    solveur plusieurs minutes (grille sans conflit visible mais sans solution).
     """
+    deadline = time.perf_counter() + time_budget
     order = np.argsort(-probs, axis=1)
     grid = order[:, 0].copy()
-    if count_solutions(grid.reshape(9, 9).tolist()) == 1:
+    if count_solutions(grid.reshape(9, 9).tolist(), max_nodes=max_nodes) == 1:
         return grid.reshape(9, 9).tolist(), []
 
     logp = np.log(probs + 1e-9)
@@ -108,11 +114,13 @@ def repair_grid(
                 cost = sum(logp[c, grid[c]] - logp[c, v] for c, v in changes)
                 candidates.append((cost, changes))
     for _, changes in sorted(candidates, key=lambda x: x[0]):
+        if time.perf_counter() > deadline:
+            return None
         g = grid.copy()
         for c, v in changes:
             g[c] = v
         g2 = g.reshape(9, 9).tolist()
-        if is_valid_grid(g2) and count_solutions(g2) == 1:
+        if is_valid_grid(g2) and count_solutions(g2, max_nodes=max_nodes) == 1:
             return g2, [(c // 9, c % 9, int(grid[c]), v) for c, v in changes]
     return None
 
@@ -151,19 +159,21 @@ class SudokuPipeline:
     def __init__(
         self,
         grid_weights: Optional[Union[str, Path]],
-        digit_weights: Union[str, Path],
+        digit_weights: Optional[Union[str, Path]],
         device: str = "cpu",
         try_rotations: bool = True,
         repair: bool = True,
         localization: Optional[str] = None,
         detector_conf: float = 0.25,
         max_grids: int = 4,
+        classifier=None,
     ):
         from sudoku_cv.digit_classifier import DigitClassifier
         from sudoku_cv.grid_detector import GridDetector
 
         self.detector = GridDetector(grid_weights, device=device, conf=detector_conf) if grid_weights else None
-        self.classifier = DigitClassifier(digit_weights, device=device)
+        # classifier : tout objet avec predict_probs (ex. ClassicDigitReader pour la référence sans réseau)
+        self.classifier = classifier if classifier is not None else DigitClassifier(digit_weights, device=device)
         self.try_rotations = try_rotations
         self.repair = repair
         self.localization = localization or ("cascade" if self.detector is not None else "opencv")
