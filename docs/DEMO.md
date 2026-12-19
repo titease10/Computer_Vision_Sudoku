@@ -19,13 +19,13 @@ Il réutilise un service déjà lancé, puis affiche toutes les adresses :
 - **application publique** : `https://<mots>.trycloudflare.com`. Un second tunnel publie l'application : le
   jury peut l'ouvrir sur son téléphone et prendre une grille en photo ;
 - application locale : http://localhost:8501, branchée sur l'API publique ;
-- API publique : `https://<autres-mots>.trycloudflare.com/docs`.
+- API publique : `https://<autres-mots>.trycloudflare.com/docs` ;
+- liens directs MLflow : le benchmark en vue graphique (filtré sur le dernier run parent), les versions du
+  classifieur, la latence de l'API et le registre.
 
 Les deux adresses publiques changent à chaque lancement : les noter et les donner au jury. Seul le mini-jeu
 caché de l'application (service local sur le port 8512) ne marche pas à distance ; la résolution de photos,
 elle, passe entièrement par l'API et fonctionne depuis n'importe quel appareil.
-- liens directs MLflow : le benchmark en vue graphique (filtré sur le dernier run parent), les versions du
-  classifieur, la latence de l'API et le registre.
 
 Prérequis : `tools/cloudflared.exe` (voir [deploy/start_tunnel.py](../deploy/start_tunnel.py)) et
 `mlflow.db` à la racine (rempli par les scripts d'entraînement, `scripts/benchmark.py` et
