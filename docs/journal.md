@@ -368,3 +368,13 @@ homographie, mais c'est un cas d'échec à montrer.
   - `mlflow_entrainement` : versions du classifieur et registre.
   - `api_live` : API en ligne et application.
 
+## Application en ligne, elle aussi (19 décembre)
+
+- `scripts/demo_start.py` ouvre maintenant un second tunnel Cloudflare, vers l'application Streamlit. Les
+  deux services sont donc en ligne : l'application publique appelle l'API publique.
+- Vérifié depuis l'adresse publique, avec un navigateur sans affichage : envoi d'une photo du groupe, 57
+  chiffres ajoutés, 800 ms, en passant par l'API à travers Internet. Les WebSockets de Streamlit passent
+  bien par le tunnel.
+- Limite : le mini-jeu caché de l'application interroge un service sur le port 8512 de la machine du
+  visiteur. Il ne marche donc qu'en local. La résolution de photos n'est pas concernée.
+

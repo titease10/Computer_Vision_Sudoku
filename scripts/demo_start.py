@@ -2,8 +2,9 @@
 
   1. l'interface MLflow (http://127.0.0.1:5000), sur mlflow.db : runs, benchmark, registre ;
   2. l'API FastAPI (http://127.0.0.1:8000, documentation sur /docs) ;
-  3. le tunnel Cloudflare gratuit, qui donne une adresse publique https à l'API (sauf --no-tunnel) ;
-  4. l'application Streamlit (http://localhost:8501), branchée sur l'API (publique si le tunnel est ouvert).
+  3. un tunnel Cloudflare gratuit, qui donne une adresse publique https à l'API (sauf --no-tunnel) ;
+  4. l'application Streamlit (http://localhost:8501), branchée sur l'API (publique si le tunnel est ouvert),
+     et un second tunnel qui la publie elle aussi : le jury peut l'ouvrir depuis son téléphone.
 
 Puis le script affiche les liens directs vers les vues MLflow à montrer (voir docs/DEMO.md).
 Un service déjà lancé sur son port est réutilisé, pas relancé. Ctrl+C arrête ce que le script a lancé.
@@ -19,6 +20,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -48,6 +50,35 @@ def wait_port(port: int, timeout: float) -> bool:
             return True
         time.sleep(1)
     return False
+
+
+def wait_http(url: str, timeout: float) -> bool:
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(3)
+    return False
+
+
+def open_tunnel(local_url: str, procs: list) -> str | None:
+    """Ouvre un tunnel Cloudflare rapide vers local_url et renvoie son adresse publique."""
+    tunnel = subprocess.Popen([find_cloudflared(), "tunnel", "--no-autoupdate", "--url", local_url],
+                              cwd=ROOT, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+    procs.append(tunnel)
+    public = None
+    for line in tunnel.stderr:
+        m = URL_RE.search(line)
+        if m:
+            public = m.group(0)
+            break
+    # vider la sortie du tunnel en continu, sinon il se bloque
+    threading.Thread(target=lambda: [None for _ in tunnel.stderr], daemon=True).start()
+    return public
 
 
 def mlflow_links(base: str) -> list[tuple[str, str]]:
@@ -95,7 +126,6 @@ def main() -> None:
     args = parser.parse_args()
 
     procs: list[subprocess.Popen] = []
-    tunnel = None
     mlflow_url = f"http://127.0.0.1:{args.mlflow_port}"
     api_local = f"http://127.0.0.1:{args.api_port}"
     app_url = f"http://localhost:{args.app_port}"
@@ -121,29 +151,33 @@ def main() -> None:
         api_for_app = api_local
         public = None
         if not args.no_tunnel:
-            print("  tunnel Cloudflare : ouverture…", flush=True)
-            tunnel = subprocess.Popen([find_cloudflared(), "tunnel", "--no-autoupdate", "--url", api_local],
-                                      cwd=ROOT, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                                      errors="replace")
-            procs.append(tunnel)
-            for line in tunnel.stderr:
-                m = URL_RE.search(line)
-                if m:
-                    public = m.group(0)
-                    break
+            print("  tunnel de l'API : ouverture…", flush=True)
+            public = open_tunnel(api_local, procs)
             if public and wait_ok(public, 180):
                 api_for_app = public
-                print("  tunnel Cloudflare : adresse publique prête", flush=True)
+                print("  tunnel de l'API : adresse publique prête", flush=True)
             else:
-                print("  tunnel Cloudflare : pas de réponse, l'application utilisera l'API locale", flush=True)
+                public = None
+                print("  tunnel de l'API : pas de réponse, l'application utilisera l'API locale", flush=True)
 
         start("Application", args.app_port, [sys.executable, "-m", "streamlit", "run", "app/streamlit_app.py",
                                              "--server.port", str(args.app_port), "--server.headless", "true"],
               dict(os.environ, SUDOKU_API_URL=api_for_app))
         wait_port(args.app_port, 60)
+        app_public = None
+        if not args.no_tunnel:
+            print("  tunnel de l'application : ouverture…", flush=True)
+            app_public = open_tunnel(f"http://127.0.0.1:{args.app_port}", procs)
+            if app_public and wait_http(app_public + "/_stcore/health", 180):
+                print("  tunnel de l'application : adresse publique prête", flush=True)
+            else:
+                app_public = None
+                print("  tunnel de l'application : pas de réponse, application en local seulement", flush=True)
         wait_port(args.mlflow_port, 60)
 
         print("\n=== Tout est prêt ===", flush=True)
+        if app_public:
+            print(f"Application publique {app_public}   (à donner au jury)")
         print(f"Application        {app_url}   (passe par {api_for_app})")
         print(f"API locale         {api_local}/docs")
         if public:
@@ -155,12 +189,9 @@ def main() -> None:
             print(f"  {label:<40} {url}")
         print("\nDéroulé conseillé : docs/DEMO.md. Ctrl+C pour arrêter ce que ce script a lancé.", flush=True)
         if args.open:
-            for url in [app_url, (public or api_local) + "/docs"] + [u for _, u in links[1:3]]:
+            for url in [app_public or app_url, (public or api_local) + "/docs"] + [u for _, u in links[1:3]]:
                 webbrowser.open(url)
 
-        if tunnel is not None:  # vider la sortie du tunnel pour qu'il ne se bloque pas
-            for _ in tunnel.stderr:
-                pass
         while True:
             time.sleep(1)
     except KeyboardInterrupt:
